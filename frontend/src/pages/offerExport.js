@@ -1,3 +1,4 @@
+import {pdfHeader,pdfFooter,companyLogo} from "../services/companyBrand";
 import {jsPDF} from 'jspdf';
 const date=v=>v?new Date(v).toLocaleDateString('de-DE',{timeZone:'UTC'}):'';
 const money=v=>v==null?'':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -23,8 +24,8 @@ export async function exportOffers({api,id,filters,format,progress}){
   const a=document.createElement('a');a.href=url;a.download=filename+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
  }
  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}), widths=[28,74,24,28,30,17,37,35], heads=['Nummer','Bezeichnung','Datum','Verantwortlich','Wert','Tage','Status','Beauftragt am'];let y=0;
- function header(){doc.setTextColor(0);doc.setFontSize(15);doc.text('Angebotsnachverfolgung',10,12);doc.setFontSize(9);doc.text(doc.splitTextToSize(name+' | '+rows.length+' angezeigt / '+relevant.length+' berechnet | Bereinigter Wert: '+money(sum)+' (Belegwährung)',277),10,19);doc.text('Nicht beauftragt bedeutet nicht zwingend offen. Stand: '+date(new Date()),10,30);let x=10;doc.setFillColor(225,235,235);doc.rect(10,35,273,9,'F');heads.forEach((v,i)=>{doc.text(v,x+1,41);x+=widths[i];});y=44;}
+ function header(){doc.setTextColor(0);doc.setFontSize(15);pdfHeader(doc,'KH-CRM');doc.setFontSize(15);doc.text('Angebotsnachverfolgung',10,25);doc.setFontSize(9);doc.text(doc.splitTextToSize(name+' | '+rows.length+' angezeigt / '+relevant.length+' berechnet | Bereinigter Wert: '+money(sum)+' (Belegwährung)',277),10,32);doc.text('Nicht beauftragt bedeutet nicht zwingend offen. Stand: '+date(new Date()),10,43);let x=10;doc.setFillColor(225,235,235);doc.rect(10,48,273,9,'F');heads.forEach((v,i)=>{doc.text(v,x+1,54);x+=widths[i];});y=57;}
  header();doc.setFontSize(8);
- for(const r of rows){const v=values(r);const cells=[v[0],v[2],v[3],v[4],v[5],v[6],v[7],v[8]].map((s,i)=>doc.splitTextToSize(String(s??''),widths[i]-3));const max=Math.max(...cells.map(c=>c.length));for(let start=0;start<max;){if(y+8>195){doc.addPage();header();doc.setFontSize(8);}const count=Math.min(max-start,Math.max(1,Math.floor((195-y-3)/4)));let x=10;cells.forEach((c,i)=>{doc.setTextColor(...(i===6&&r.commissionedDate?[22,101,52]:[0,0,0]));doc.text(c.slice(start,start+count),x+1,y+4);x+=widths[i];});y+=count*4+3;doc.setDrawColor(220);doc.line(10,y,283,y);start+=count;}}
- for(let i=1;i<=doc.getNumberOfPages();i++){doc.setPage(i);doc.setTextColor(90);doc.setFontSize(8);doc.text('KH-CRM | Seite '+i+' / '+doc.getNumberOfPages(),283,203,{align:'right'});}doc.save(filename+'.pdf');
+ for(const r of rows){const v=values(r);const cells=[v[0],v[2],v[3],v[4],v[5],v[6],v[7],v[8]].map((s,i)=>doc.splitTextToSize(String(s??''),widths[i]-3));const max=Math.max(...cells.map(c=>c.length));for(let start=0;start<max;){if(y+8>192){doc.addPage();header();doc.setFontSize(8);}const count=Math.min(max-start,Math.max(1,Math.floor((192-y-3)/4)));let x=10;cells.forEach((c,i)=>{doc.setTextColor(...(i===6&&r.commissionedDate?[22,101,52]:[0,0,0]));doc.text(c.slice(start,start+count),x+1,y+4);x+=widths[i];});y+=count*4+3;doc.setDrawColor(220);doc.line(10,y,283,y);start+=count;}}
+ pdfFooter(doc);doc.save(filename+'.pdf');
 }

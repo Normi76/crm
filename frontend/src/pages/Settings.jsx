@@ -1,3 +1,4 @@
+import BrandSettings from "./BrandSettings";
 import ModuleSettings from "./ModuleSettings";
 import OfferSettings from "./OfferSettings";
 import {VisitSettings} from "./Visits";
@@ -110,6 +111,7 @@ function AdminSettings() {
     { id: "offers", name: "Angebotsberechnung", icon: SettingsIcon },
     { id: "easytec", name: "EasyTec", icon: RefreshCw },
     { id: "backup", name: "Backup & Restore", icon: History },
+    { id: "brand", name: "Firmendesign", icon: SettingsIcon },
     { id: "modules", name: "Module", icon: SettingsIcon },
     { id: "system", name: "System", icon: SettingsIcon }
   ];
@@ -336,6 +338,7 @@ function AdminSettings() {
           {tab === "offers" && <OfferSettings />}
           {tab === "easytec" && <EasyTecSettings />}
           {tab === "backup" && <BackupSettings />}
+          {tab === "brand" && <BrandSettings />}
           {tab === "modules" && <ModuleSettings />}
 
           {tab === "system" && (

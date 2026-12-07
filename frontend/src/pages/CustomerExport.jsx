@@ -1,3 +1,4 @@
+import {pdfHeader,pdfFooter,companyLogo} from "../services/companyBrand";
 function assessCustomer(r,t){
  const age=v=>{if(!v||!t)return null;const n=(Date.parse(t)-Date.parse(String(v).slice(0,10)))/86400000;return Number.isFinite(n)&&n>=0?Math.floor(n):null;};
  const order=age(r.lastOrder),business=age(r.lastBusiness),offer=age(r.lastOffer),median=Number(r.rhythm),valid=order!==null&&median>0&&Number(r.orderCount)>=4;
@@ -30,12 +31,12 @@ function makePdf(c,user,sections,period,full){
  const doc=new jsPDF({compress:true}); const navy=[23,38,59], teal=[13,148,136], muted=[100,116,139]; let y=25, chapter='';
  const clean=s=>String(s??'').replace(/[\u0000-\u0008\u000b-\u001f]/g,' ').replace(/[^\u0020-\u00ff\n€–—„“’]/g,'?');
  function font(size,bold=false,color=navy){doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);}
- function header(){doc.setFillColor(...navy);doc.rect(0,0,210,14,'F');font(9,true,[255,255,255]);doc.text('KLEBS + HARTMANN  |  KH-CRM',16,9);font(8,false,[255,255,255]);doc.text(clean(c.number),194,9,{align:'right'});y=23;if(chapter){font(9,true,teal);doc.text(clean(chapter),16,y);y+=7;}}
+ function header(){pdfHeader(doc,'KH-CRM');y=23;if(chapter){font(9,true,teal);doc.text(clean(chapter),16,y);y+=7;}}
  function page(){doc.addPage();header();}
  function ensure(h){if(y+h>275)page();}
  function text(value,size=10,bold=false,color=navy,x=16,w=178){font(size,bold,color);const lines=doc.splitTextToSize(clean(value),w);for(const line of lines){ensure(size*.43+1);font(size,bold,color);doc.text(line,x,y);y+=size*.43+1;}}
  function heading(t){ensure(18);doc.setFillColor(...navy);doc.roundedRect(16,y-5,178,11,1.5,1.5,'F');font(12,true,[255,255,255]);doc.text(clean(t),19,y+2);y+=13;}
- doc.setFillColor(...navy);doc.rect(0,0,210,86,'F');font(12,true,[255,255,255]);doc.text('KLEBS + HARTMANN',16,22);font(10,false,[94,234,212]);doc.text('CUSTOMER RELATIONSHIP MANAGEMENT',16,32);font(30,true,[255,255,255]);doc.text('Kundenakte',16,58);y=100;text(c.name,22,true);y+=4;text('Kundennummer: '+c.number,12,true);text('Erstellt: '+date(new Date())+' | '+user.display_name);text('Zeitraum: '+period);text('Detailgrad: '+(full?'Vollständig':'Kompakt'));text('Leere Kapitel werden ausgelassen.',9);text('Intern – Vertraulich',10,true,teal);y+=8;heading('Inhaltsübersicht');
+ doc.setFillColor(...navy);doc.rect(0,0,210,86,'F');doc.setFillColor(255,255,255);doc.rect(14,9,83,17,'F');doc.addImage(companyLogo,'PNG',18,12,75,75*245/1600);font(10,false,[94,234,212]);doc.text('CUSTOMER RELATIONSHIP MANAGEMENT',16,32);font(30,true,[255,255,255]);doc.text('Kundenakte',16,58);y=100;text(c.name,22,true);y+=4;text('Kundennummer: '+c.number,12,true);text('Erstellt: '+date(new Date())+' | '+user.display_name);text('Zeitraum: '+period);text('Detailgrad: '+(full?'Vollständig':'Kompakt'));text('Leere Kapitel werden ausgelassen.',9);text('Intern – Vertraulich',10,true,teal);y+=8;heading('Inhaltsübersicht');
  const toc=[];for(let i=0;i<sections.length;i++){ensure(7);font(10);doc.text(clean(`${i+1}. ${sections[i].label}`),16,y);toc.push({page:doc.getNumberOfPages(),y});y+=7;}
  for(let i=0;i<sections.length;i++){const s=sections[i];chapter='';page();chapter=`${i+1}. ${s.label}`;const first=doc.getNumberOfPages();doc.setPage(toc[i].page);font(10,true,teal);doc.text(String(first),194,toc[i].y,{align:'right'});doc.setPage(first);heading(chapter);text(`${s.rows.length} Einträge`,10,true,teal);if(s.note)text(s.note,9,false,muted);if(s.error)text('UNVOLLSTÄNDIG: '+s.error,10,true,[185,28,28]);y+=4;
  if(s.chart?.length){const max=Math.max(1,...s.chart.map(r=>Math.abs(Number(r.amount)||0)));for(const r of s.chart){ensure(15);text(`${r.year}: ${money(r.amount)}`,10,true);const w=Math.abs(Number(r.amount)||0)/max*70;doc.setFillColor(...teal);doc.rect(Number(r.amount)<0?105-w:105,y-3,w,4,'F');y+=8;}}

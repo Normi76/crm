@@ -84,3 +84,24 @@ html[data-kh-theme="dark"] .gc-task{background:#134e4a;color:#ccfbf1}
 
 html[data-kh-theme="dark"]{--kh-hex-f1f5f9-111827:#111827;--kh-hex-e2e8f0-334155:#334155;--kh-hex-ffffff-1e293b:#1e293b;--kh-hex-0f172a-f1f5f9:#f1f5f9;--kh-hex-64748b-a7b6c9:#a7b6c9;--kh-hex-cbd5e1-475569:#475569;--kh-hex-1e293b-e2e8f0:#e2e8f0;--kh-hex-f8fafc-172334:#172334;--kh-hex-b91c1c-fca5a5:#fca5a5;--kh-hex-fef2f2-4c2028:#4c2028;--kh-white-1e293b:#1e293b;--kh-hex-e0f2fe-17354b:#17354b;--kh-hex-075985-bae6fd:#bae6fd;--kh-hex-ccfbf1-134e4a:#134e4a;--kh-hex-475569-b6c4d6:#b6c4d6;--kh-hex-dcfce7-14532d:#14532d;--kh-hex-166534-86efac:#86efac;--kh-hex-fef3c7-573b15:#573b15;--kh-hex-92400e-fde68a:#fde68a;--kh-hex-fecaca-85404a:#85404a;--kh-hex-dc2626-fca5a5:#fca5a5;--kh-hex-fff-1e293b:#1e293b;--kh-hex-17263b-e2e8f0:#e2e8f0;--kh-hex-dbeafe-1e3a5f:#1e3a5f;--kh-hex-334155-cbd5e1:#cbd5e1;--kh-hex-0d9488-2dd4bf:#2dd4bf;--kh-hex-f0fdfa-134e4a:#134e4a;--kh-hex-115e59-99f6e4:#99f6e4;--kh-hex-99f6e4-26736b:#26736b;--kh-hex-dbe3eb-475569:#475569;--kh-hex-991b1b-fca5a5:#fca5a5;--kh-hex-f0fdf4-143c2b:#143c2b;--kh-hex-bbf7d0-286344:#286344;--kh-hex-94a3b8-64748b:#64748b;--kh-hex-15803d-86efac:#86efac;--kh-hex-a16207-fde68a:#fde68a;--kh-hex-2563eb-93c5fd:#93c5fd;}
 @media print{html[data-kh-theme="dark"]{--kh-hex-f1f5f9-111827:#f1f5f9;--kh-hex-e2e8f0-334155:#e2e8f0;--kh-hex-ffffff-1e293b:#ffffff;--kh-hex-0f172a-f1f5f9:#0f172a;--kh-hex-64748b-a7b6c9:#64748b;--kh-hex-cbd5e1-475569:#cbd5e1;--kh-hex-1e293b-e2e8f0:#1e293b;--kh-hex-f8fafc-172334:#f8fafc;--kh-hex-b91c1c-fca5a5:#b91c1c;--kh-hex-fef2f2-4c2028:#fef2f2;--kh-white-1e293b:white;--kh-hex-e0f2fe-17354b:#e0f2fe;--kh-hex-075985-bae6fd:#075985;--kh-hex-ccfbf1-134e4a:#ccfbf1;--kh-hex-475569-b6c4d6:#475569;--kh-hex-dcfce7-14532d:#dcfce7;--kh-hex-166534-86efac:#166534;--kh-hex-fef3c7-573b15:#fef3c7;--kh-hex-92400e-fde68a:#92400e;--kh-hex-fecaca-85404a:#fecaca;--kh-hex-dc2626-fca5a5:#dc2626;--kh-hex-fff-1e293b:#fff;--kh-hex-17263b-e2e8f0:#17263b;--kh-hex-dbeafe-1e3a5f:#dbeafe;--kh-hex-334155-cbd5e1:#334155;--kh-hex-0d9488-2dd4bf:#0d9488;--kh-hex-f0fdfa-134e4a:#f0fdfa;--kh-hex-115e59-99f6e4:#115e59;--kh-hex-99f6e4-26736b:#99f6e4;--kh-hex-dbe3eb-475569:#dbe3eb;--kh-hex-991b1b-fca5a5:#991b1b;--kh-hex-f0fdf4-143c2b:#f0fdf4;--kh-hex-bbf7d0-286344:#bbf7d0;--kh-hex-94a3b8-64748b:#94a3b8;--kh-hex-15803d-86efac:#15803d;--kh-hex-a16207-fde68a:#a16207;--kh-hex-2563eb-93c5fd:#2563eb;}}
+
+/* KH-CRM 3.14.2: theme-aware shared surfaces; print stays unchanged. */
+@media screen {
+html[data-kh-theme="light"] { --kh-nav-bg:#ffffff; --kh-nav-text:#334155; --kh-nav-muted:#64748b; --kh-nav-title:#17263b; --kh-nav-hover:#e2e8f0; --kh-scroll:#b8c5d3; --kh-control:#ffffff; --kh-control-text:#1e293b; --kh-control-border:#cbd5e1; }
+html[data-kh-theme="dark"] { --kh-nav-bg:#17263b; --kh-nav-text:#cbd5e1; --kh-nav-muted:#a7b6c9; --kh-nav-title:#f1f5f9; --kh-nav-hover:#293c54; --kh-scroll:#52647b; --kh-control:#1e293b; --kh-control-text:#e2e8f0; --kh-control-border:#475569; }
+html[data-kh-theme] .sidebar { background:var(--kh-nav-bg); color:var(--kh-nav-text); border-right:1px solid var(--border); scrollbar-width:thin; scrollbar-color:var(--kh-scroll) var(--kh-nav-bg); }
+html[data-kh-theme] .sidebar .brand {color:var(--primary-dark)}
+html[data-kh-theme] .sidebar .brand strong {color:var(--kh-nav-title)}
+html[data-kh-theme] .sidebar :is(.brand small,.nav-heading,.sidebar-footer) {color:var(--kh-nav-muted)}
+html[data-kh-theme] .sidebar .nav-link {color:var(--kh-nav-text)}
+html[data-kh-theme] .sidebar .nav-link:hover {background:var(--kh-nav-hover);color:var(--kh-nav-title)}
+html[data-kh-theme] .sidebar .nav-link.active {background:#0f766e;color:#fff}
+html[data-kh-theme] .sidebar .mobile-close {color:var(--kh-nav-text);background:var(--kh-nav-bg);border-color:var(--border)}
+html[data-kh-theme] .header .icon-button {color:var(--kh-control-text);border:1px solid var(--kh-control-border);background:var(--kh-control)}
+html[data-kh-theme] .kh-theme-switch select {background:var(--kh-control);color:var(--kh-control-text);border-color:var(--kh-control-border)}
+html[data-kh-theme] :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]) {color:var(--kh-control-text)}
+html[data-kh-theme] :is(input,textarea)::placeholder {color:var(--muted);opacity:1}
+html[data-kh-theme] :is(input,textarea,select,button,a):focus-visible {outline:2px solid var(--primary-dark);outline-offset:2px}
+html[data-kh-theme] dialog {background:var(--kh-control);color:var(--kh-control-text);border-color:var(--kh-control-border)}
+html[data-kh-theme] {scrollbar-color:var(--kh-scroll) var(--kh-nav-bg)}
+}

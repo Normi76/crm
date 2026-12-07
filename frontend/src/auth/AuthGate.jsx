@@ -1,3 +1,4 @@
+import CompanyLogo from "../components/CompanyLogo";
 import { AuthContext } from "./AuthContext";
 import {
   useEffect,
@@ -136,6 +137,7 @@ export default function AuthGate({ children }) {
             <ShieldCheck size={38} />
           </div>
 
+          <CompanyLogo />
           <h1>KH-CRM</h1>
 
           <p className="auth-company">

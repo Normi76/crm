@@ -1,0 +1,3 @@
+import {useEffect,useState} from 'react';
+import {brandData} from '../services/companyBrand';
+export default function CompanyLogo(){const [,refresh]=useState(0);useEffect(()=>{const f=()=>refresh(n=>n+1);window.addEventListener('kh-brand',f);const o=new MutationObserver(f);o.observe(document.documentElement,{attributes:true,attributeFilter:['data-kh-theme']});return()=>{window.removeEventListener('kh-brand',f);o.disconnect();};},[]);const dark=document.documentElement.dataset.khTheme==='dark';const logo=dark&&brandData.darkLogo?brandData.darkLogo:brandData.logo;return logo?<img alt="Firmenlogo" src={logo} style={{width:'100%',maxWidth:220,maxHeight:65,objectFit:'contain',background:dark&&brandData.darkLogo?'transparent':'white',padding:6,borderRadius:5}}/>:null;}

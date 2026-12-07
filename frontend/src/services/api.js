@@ -33,6 +33,8 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  getCompanyBrand:()=>request("/company-brand",{cache:"no-store"}),
+  saveCompanyBrand:data=>request("/company-brand",{method:"PUT",body:JSON.stringify(data)}),
   getModules: () => request("/modules", {cache:"no-store"}),
   saveModule: (key,enabled) => request(`/modules/${key}`, {method:"PUT",body:JSON.stringify({enabled})}),
   campaigns: (path="",method="GET",data) => request("/campaigns"+path,{method,cache:"no-store",...(data===undefined?{}:{body:JSON.stringify(data)})}),

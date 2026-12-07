@@ -1,3 +1,4 @@
+import brandRouter, {publicBrand} from "./routes/companyBrand.js";
 import campaignsRouter from "./routes/campaigns.js";
 import modulesRouter from "./routes/modules.js";
 import { requireModule } from "./middleware/requireModule.js";
@@ -45,7 +46,7 @@ app.use(helmet());
 
 app.use((req,res,next)=>{
   const large = req.method === "POST" && ["/api/campaigns/preview","/api/campaigns/import"].includes(req.path);
-  return express.json({limit:large?"2mb":"100kb"})(req,res,next);
+  return express.json({limit:req.method==="PUT" && req.path==="/api/company-brand"?"6mb":large?"2mb":"100kb"})(req,res,next);
 });
 
 // Healthcheck bleibt ohne Anmeldung erreichbar.
@@ -73,6 +74,7 @@ app.get("/api/health", async (req, res) => {
 
 // Alle folgenden API-Aufrufe benoetigen ein Token.
 
+app.get("/api/public-brand", publicBrand);
 app.use("/api", authenticate);
 
 // Benutzerprofil ist auch fuer noch nicht
@@ -85,6 +87,7 @@ app.get("/api/auth/me", (req, res) => {
 // Alle CRM-Daten benoetigen einen aktiven Benutzer.
 
 app.use("/api", requireActive);
+app.use("/api/company-brand", brandRouter);
 app.use("/api/modules", modulesRouter);
 app.use("/api/campaigns", requireRole("admin", "sales", "gf"), requireModule("sales_campaigns"));
 app.use("/api/campaigns", campaignsRouter);

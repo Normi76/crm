@@ -1,3 +1,7 @@
+import {useEffect} from "react";
+import {api} from "../services/api";
+import {setBrand} from "../services/companyBrand";
+import CompanyLogo from "./CompanyLogo";
 import { useModules } from "../contexts/ModuleContext";
 import { Target } from "lucide-react";
 import { CRM_VERSION } from "../crmVersion";
@@ -44,9 +48,11 @@ const navigation = [
 export default function Sidebar({onNavigate,closeRef,onClose}) {
   const { user } = useAuth();
   const { modules } = useModules();
+  useEffect(()=>{const load=()=>api.getCompanyBrand().then(setBrand).catch(()=>{});load();window.addEventListener("focus",load);return()=>window.removeEventListener("focus",load);},[]);
   return (
     <aside className="sidebar" id="crm-sidebar">
       <button className="mobile-close" ref={closeRef} onClick={onClose}>Menü schließen ×</button>
+      <div style={{padding:"10px 12px"}}><CompanyLogo /></div>
       <div className="brand">
         <Layers size={32} />
         <div>
