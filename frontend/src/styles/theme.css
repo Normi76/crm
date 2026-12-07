@@ -1,0 +1,86 @@
+html[data-kh-theme="light"]{color-scheme:light}
+html[data-kh-theme="dark"]{color-scheme:dark;--border:#334155;--muted:#a7b6c9;--primary-dark:#5eead4;
+--kh-hex-f1f5f9-111827:#111827;
+--kh-hex-e2e8f0-334155:#334155;
+--kh-hex-ffffff-1e293b:#1e293b;
+--kh-hex-0f172a-f1f5f9:#f1f5f9;
+--kh-hex-64748b-a7b6c9:#a7b6c9;
+--kh-hex-cbd5e1-475569:#475569;
+--kh-hex-1e293b-e2e8f0:#e2e8f0;
+--kh-hex-f8fafc-172334:#172334;
+--kh-hex-b91c1c-fca5a5:#fca5a5;
+--kh-hex-fef2f2-4c2028:#4c2028;
+--kh-white-1e293b:#1e293b;
+--kh-hex-e0f2fe-17354b:#17354b;
+--kh-hex-075985-bae6fd:#bae6fd;
+--kh-hex-ccfbf1-134e4a:#134e4a;
+--kh-hex-475569-b6c4d6:#b6c4d6;
+--kh-hex-dcfce7-14532d:#14532d;
+--kh-hex-166534-86efac:#86efac;
+--kh-hex-fef3c7-573b15:#573b15;
+--kh-hex-92400e-fde68a:#fde68a;
+--kh-hex-fecaca-85404a:#85404a;
+--kh-hex-dc2626-fca5a5:#fca5a5;
+--kh-hex-fff-1e293b:#1e293b;
+--kh-hex-17263b-e2e8f0:#e2e8f0;
+--kh-hex-dbeafe-1e3a5f:#1e3a5f;
+--kh-hex-334155-cbd5e1:#cbd5e1;
+--kh-hex-0d9488-2dd4bf:#2dd4bf;
+--kh-hex-f0fdfa-134e4a:#134e4a;
+--kh-hex-115e59-99f6e4:#99f6e4;
+--kh-hex-99f6e4-26736b:#26736b;
+--kh-hex-dbe3eb-475569:#475569;
+--kh-hex-991b1b-fca5a5:#fca5a5;
+--kh-hex-f0fdf4-143c2b:#143c2b;
+--kh-hex-bbf7d0-286344:#286344;
+--kh-hex-94a3b8-64748b:#64748b;
+}
+.kh-theme-switch{display:inline-flex;align-items:center;gap:6px;color:var(--muted);flex-shrink:0}.kh-theme-switch select{font:inherit;font-size:13px;border:1px solid var(--border);border-radius:6px;padding:7px;max-width:100px}
+
+html[data-kh-theme="dark"] :is(input,select,textarea,button):not([class]):not([type=checkbox]):not([type=radio]){background:#1e293b;border:1px solid #475569;color:#e2e8f0}
+html[data-kh-theme="dark"] .kh-theme-switch select{background:#1e293b;color:#e2e8f0}
+html[data-kh-theme="dark"] .primary-button:hover:not(:disabled){background:#0f766e;color:white}
+html[data-kh-theme="dark"] :is(.business-tabs button[aria-pressed=true],.settings-tabs button.selected,.reports .rp-tabs button[aria-pressed=true]){color:white}
+html[data-kh-theme="dark"] .recharts-cartesian-axis-tick-value{fill:#b6c4d6}html[data-kh-theme="dark"] .recharts-cartesian-grid line{stroke:#475569}html[data-kh-theme="dark"] .recharts-default-tooltip{background:#1e293b!important;border-color:#475569!important;color:#e2e8f0!important}html[data-kh-theme="dark"] .recharts-tooltip-item{color:#e2e8f0!important}
+html[data-kh-theme="dark"] .gc .gc-event{background:#1e3a5f;color:#dbeafe}
+html[data-kh-theme="dark"] .gc-task{background:#134e4a;color:#ccfbf1}
+@media(max-width:550px){.header-actions{gap:6px}.kh-theme-switch{gap:3px}.kh-theme-switch select{max-width:78px}.header .user-info>div{display:none}}
+@media print{html[data-kh-theme]{color-scheme:light;background:white;color:#111827;--border:#cbd5e1;--muted:#475569;--primary-dark:#0f766e;
+--kh-hex-f1f5f9-111827:#f1f5f9;
+--kh-hex-e2e8f0-334155:#e2e8f0;
+--kh-hex-ffffff-1e293b:#ffffff;
+--kh-hex-0f172a-f1f5f9:#0f172a;
+--kh-hex-64748b-a7b6c9:#64748b;
+--kh-hex-cbd5e1-475569:#cbd5e1;
+--kh-hex-1e293b-e2e8f0:#1e293b;
+--kh-hex-f8fafc-172334:#f8fafc;
+--kh-hex-b91c1c-fca5a5:#b91c1c;
+--kh-hex-fef2f2-4c2028:#fef2f2;
+--kh-white-1e293b:white;
+--kh-hex-e0f2fe-17354b:#e0f2fe;
+--kh-hex-075985-bae6fd:#075985;
+--kh-hex-ccfbf1-134e4a:#ccfbf1;
+--kh-hex-475569-b6c4d6:#475569;
+--kh-hex-dcfce7-14532d:#dcfce7;
+--kh-hex-166534-86efac:#166534;
+--kh-hex-fef3c7-573b15:#fef3c7;
+--kh-hex-92400e-fde68a:#92400e;
+--kh-hex-fecaca-85404a:#fecaca;
+--kh-hex-dc2626-fca5a5:#dc2626;
+--kh-hex-fff-1e293b:#fff;
+--kh-hex-17263b-e2e8f0:#17263b;
+--kh-hex-dbeafe-1e3a5f:#dbeafe;
+--kh-hex-334155-cbd5e1:#334155;
+--kh-hex-0d9488-2dd4bf:#0d9488;
+--kh-hex-f0fdfa-134e4a:#f0fdfa;
+--kh-hex-115e59-99f6e4:#115e59;
+--kh-hex-99f6e4-26736b:#99f6e4;
+--kh-hex-dbe3eb-475569:#dbe3eb;
+--kh-hex-991b1b-fca5a5:#991b1b;
+--kh-hex-f0fdf4-143c2b:#f0fdf4;
+--kh-hex-bbf7d0-286344:#bbf7d0;
+--kh-hex-94a3b8-64748b:#94a3b8;
+}.kh-theme-switch{display:none!important}}
+
+html[data-kh-theme="dark"]{--kh-hex-f1f5f9-111827:#111827;--kh-hex-e2e8f0-334155:#334155;--kh-hex-ffffff-1e293b:#1e293b;--kh-hex-0f172a-f1f5f9:#f1f5f9;--kh-hex-64748b-a7b6c9:#a7b6c9;--kh-hex-cbd5e1-475569:#475569;--kh-hex-1e293b-e2e8f0:#e2e8f0;--kh-hex-f8fafc-172334:#172334;--kh-hex-b91c1c-fca5a5:#fca5a5;--kh-hex-fef2f2-4c2028:#4c2028;--kh-white-1e293b:#1e293b;--kh-hex-e0f2fe-17354b:#17354b;--kh-hex-075985-bae6fd:#bae6fd;--kh-hex-ccfbf1-134e4a:#134e4a;--kh-hex-475569-b6c4d6:#b6c4d6;--kh-hex-dcfce7-14532d:#14532d;--kh-hex-166534-86efac:#86efac;--kh-hex-fef3c7-573b15:#573b15;--kh-hex-92400e-fde68a:#fde68a;--kh-hex-fecaca-85404a:#85404a;--kh-hex-dc2626-fca5a5:#fca5a5;--kh-hex-fff-1e293b:#1e293b;--kh-hex-17263b-e2e8f0:#e2e8f0;--kh-hex-dbeafe-1e3a5f:#1e3a5f;--kh-hex-334155-cbd5e1:#cbd5e1;--kh-hex-0d9488-2dd4bf:#2dd4bf;--kh-hex-f0fdfa-134e4a:#134e4a;--kh-hex-115e59-99f6e4:#99f6e4;--kh-hex-99f6e4-26736b:#26736b;--kh-hex-dbe3eb-475569:#475569;--kh-hex-991b1b-fca5a5:#fca5a5;--kh-hex-f0fdf4-143c2b:#143c2b;--kh-hex-bbf7d0-286344:#286344;--kh-hex-94a3b8-64748b:#64748b;--kh-hex-15803d-86efac:#86efac;--kh-hex-a16207-fde68a:#fde68a;--kh-hex-2563eb-93c5fd:#93c5fd;}
+@media print{html[data-kh-theme="dark"]{--kh-hex-f1f5f9-111827:#f1f5f9;--kh-hex-e2e8f0-334155:#e2e8f0;--kh-hex-ffffff-1e293b:#ffffff;--kh-hex-0f172a-f1f5f9:#0f172a;--kh-hex-64748b-a7b6c9:#64748b;--kh-hex-cbd5e1-475569:#cbd5e1;--kh-hex-1e293b-e2e8f0:#1e293b;--kh-hex-f8fafc-172334:#f8fafc;--kh-hex-b91c1c-fca5a5:#b91c1c;--kh-hex-fef2f2-4c2028:#fef2f2;--kh-white-1e293b:white;--kh-hex-e0f2fe-17354b:#e0f2fe;--kh-hex-075985-bae6fd:#075985;--kh-hex-ccfbf1-134e4a:#ccfbf1;--kh-hex-475569-b6c4d6:#475569;--kh-hex-dcfce7-14532d:#dcfce7;--kh-hex-166534-86efac:#166534;--kh-hex-fef3c7-573b15:#fef3c7;--kh-hex-92400e-fde68a:#92400e;--kh-hex-fecaca-85404a:#fecaca;--kh-hex-dc2626-fca5a5:#dc2626;--kh-hex-fff-1e293b:#fff;--kh-hex-17263b-e2e8f0:#17263b;--kh-hex-dbeafe-1e3a5f:#dbeafe;--kh-hex-334155-cbd5e1:#334155;--kh-hex-0d9488-2dd4bf:#0d9488;--kh-hex-f0fdfa-134e4a:#f0fdfa;--kh-hex-115e59-99f6e4:#115e59;--kh-hex-99f6e4-26736b:#99f6e4;--kh-hex-dbe3eb-475569:#dbe3eb;--kh-hex-991b1b-fca5a5:#991b1b;--kh-hex-f0fdf4-143c2b:#f0fdf4;--kh-hex-bbf7d0-286344:#bbf7d0;--kh-hex-94a3b8-64748b:#94a3b8;--kh-hex-15803d-86efac:#15803d;--kh-hex-a16207-fde68a:#a16207;--kh-hex-2563eb-93c5fd:#2563eb;}}

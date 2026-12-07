@@ -1,0 +1,57 @@
+services:
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: kh-crm-backend
+    restart: unless-stopped
+
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:?}
+      DB_USER: khcrm_app
+      DB_PASSWORD: ${CRM_DB_PASSWORD:?}
+      TZ: Europe/Berlin
+      SQL_SERVER: ${SQL_SERVER:?}
+      SQL_PORT: ${SQL_PORT:-57557}
+      SQL_DATABASE: ${SQL_DATABASE:?}
+      SQL_USER: ${SQL_USER:?}
+      SQL_PASSWORD: ${SQL_PASSWORD:?}
+      SQL_ENCRYPT: ${SQL_ENCRYPT:-false}
+      SQL_TRUST_CERT: ${SQL_TRUST_CERT:-true}
+
+    volumes:
+      - ./backup-control:/backup-control
+      - ./backups:/crm-backups:ro
+
+    ports:
+      - "127.0.0.1:3050:3000"
+
+    networks:
+      - crm-network
+
+    depends_on:
+      database:
+        condition: service_healthy
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

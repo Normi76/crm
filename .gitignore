@@ -1,0 +1,93 @@
+# Standardmäßig alles im Hauptverzeichnis ausschließen
+/*
+
+# Projektdateien freigeben
+!/.gitignore
+!/README.md
+!/backend/
+!/frontend/
+!/database/
+
+# Zugangsdaten
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+*.secret
+credentials.json
+secrets.json
+
+# Node.js
+node_modules/
+dist/
+build/
+.vite/
+.cache/
+coverage/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Sicherungen und Datenbankinhalte
+backups/
+backup-control/
+*backup*/
+*.dump
+*.dump.*
+*.bak
+*.backup
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Protokolle und temporäre Dateien
+*.log
+*.lock
+*.tmp
+*.swp
+*-source.txt
+
+# Archive
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+
+# Entwicklungsumgebung
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Noch zu prüfende Dateien
+/backend/test-easytec.mjs
+/frontend/setup-crm.sh
+/database/init/02-demo-data.sql
+
+# Weitere Quellcode-Sicherungen
+*.bak-*
+*.bak.*
+*.version-backup-*
+*.backup-*
+*~
+!/.env.example
+
+# Weitere Quellcode-Sicherungen
+*.bak-*
+*.bak.*
+*.version-backup-*
+*.backup-*
+*~
+
+# Docker-Konfiguration freigeben
+!/docker-compose.yml
+!/docker-compose.override.yml
+!/.env.example

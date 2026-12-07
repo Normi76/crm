@@ -1,0 +1,4 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Microsoft-Anmeldung</title></head><body><p>Microsoft-Anmeldung wird verarbeitet …</p><script type="module">
+import { broadcastResponseToMainFrame } from '@azure/msal-browser/redirect-bridge';
+broadcastResponseToMainFrame().catch(error=>{console.error(error);document.querySelector('p').textContent='Anmeldung fehlgeschlagen. Bitte Fenster schließen und erneut versuchen.';});
+</script></body></html>

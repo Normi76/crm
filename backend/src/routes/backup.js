@@ -1,0 +1,16 @@
+import {Router} from 'express';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {requireRole} from '../middleware/auth.js';
+const router=Router(), dir='/backup-control';
+const defaults={automatic:true,local:true,external:false,interval:24,time:'02:00',localDays:7,externalDays:30};
+const read=async(n,d)=>{try{return JSON.parse(await fs.readFile(path.join(dir,n),'utf8'))}catch(e){if(e.code==='ENOENT')return d;throw e}};
+const valid=n=>typeof n==='string'&&/^khcrm-\d{8}T\d{12}Z\.dump$/.test(n);
+router.use(requireRole('admin'));
+router.use((req,res,next)=>{res.set('Cache-Control','no-store');next()});
+router.get('/',async(req,res)=>res.json({settings:await read('settings.json',defaults),status:await read('status.json',{}),pending:!!await read('request.json',null)}));
+router.put('/',async(req,res)=>{const s=req.body;if(!s||!['automatic','local','external'].every(k=>typeof s[k]==='boolean')||!(s.local||s.external)||![6,12,24,168].includes(s.interval)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(s.time)||!['localDays','externalDays'].every(k=>Number.isInteger(s[k])&&s[k]>=1&&s[k]<=365))return res.status(400).json({error:'Ungültige Einstellungen'});const t=path.join(dir,randomUUID());await fs.writeFile(t,JSON.stringify(Object.fromEntries(Object.keys(defaults).map(k=>[k,s[k]]))),{mode:0o600});await fs.rename(t,path.join(dir,'settings.json'));res.json({ok:true})});
+router.post('/job',async(req,res)=>{const {action,target,name,confirm}=req.body||{};if(action!=='backup'&&!(action==='restore'&&['local','external'].includes(target)&&valid(name)&&confirm==='RESTORE'))return res.status(400).json({error:'Ungültiger Auftrag'});if((await read('status.json',{})).state==='running')return res.status(409).json({error:'Auftrag läuft bereits'});try{const t=path.join(dir,randomUUID());await fs.writeFile(t,JSON.stringify({action,target,name}),{mode:0o600});try{await fs.link(t,path.join(dir,'request.json'))}finally{await fs.unlink(t)}}catch(e){if(e.code==='EEXIST')return res.status(409).json({error:'Auftrag wartet bereits'});throw e}res.status(202).json({ok:true})});
+router.get('/download/:name',async(req,res)=>{if(!valid(req.params.name))return res.sendStatus(400);res.download(path.join('/crm-backups',req.params.name))});
+export default router;

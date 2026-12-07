@@ -1,0 +1,15 @@
+.task-module .task-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;background:var(--kh-hex-f8fafc-172334, #f8fafc);padding:18px;margin-bottom:20px;border-radius:8px}.task-form h2{grid-column:1/-1}.task-form label{display:grid;gap:6px;font-size:13px}.task-module input,.task-module select,.task-module button:not(.primary-button){padding:9px;border:1px solid var(--kh-hex-cbd5e1-475569, #cbd5e1);border-radius:6px;background:var(--kh-white-1e293b, white);font:inherit}.task-filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.task-description{white-space:pre-wrap;overflow-wrap:anywhere;max-width:360px;color:var(--kh-hex-64748b-a7b6c9, #64748b)}.task-overdue{color:var(--kh-hex-b91c1c-fca5a5, #b91c1c);font-weight:600}
+
+/* V3.10.3 */
+.task-module{min-width:0;max-width:100%;box-sizing:border-box;container-type:inline-size}
+.task-module .task-form-v3103{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px;min-width:0;max-width:100%;box-sizing:border-box;scroll-margin-top:20px}
+.task-module .task-form-v3103>*{min-width:0;max-width:100%}
+.task-module .task-form-v3103 .task-wide,.task-module .task-form-actions{grid-column:1/-1}
+.task-module .task-form-v3103 label{display:flex;flex-direction:column;align-items:stretch;gap:7px;min-width:0}
+.task-module .task-form-v3103 input,.task-module .task-form-v3103 select,.task-module .task-form-v3103 textarea{width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1px solid var(--kh-hex-cbd5e1-475569,#cbd5e1);border-radius:7px;background:var(--kh-white-1e293b,white);color:inherit;font:inherit;font-size:14px}
+.task-module .task-form-v3103 textarea{min-height:110px;resize:vertical}
+.task-module .task-form-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--kh-hex-cbd5e1-475569,#cbd5e1);padding-top:14px}
+.task-module .task-form-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;font-size:14px}
+.task-module .task-form-v3103 :is(input,select,textarea,button):focus-visible{outline:2px solid var(--primary,#0d9488);outline-offset:2px}
+@container (max-width:650px){.task-module .task-form-v3103{grid-template-columns:minmax(0,1fr);padding:12px}}
+@media(max-width:850px){.task-module .task-form-v3103{grid-template-columns:minmax(0,1fr)}}

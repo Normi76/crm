@@ -1,0 +1,6 @@
+import {connectMicrosoft,popupRedirectUri} from './microsoftPopup';
+import {msal,authReady} from '../auth/msal';
+import {InteractionRequiredAuthError} from '@azure/msal-browser';
+const scopes=['Calendars.ReadWrite'];
+export async function connectCalendar(){await authReady;const account=msal.getActiveAccount();if(!account)throw Error('Keine Anmeldung');await connectMicrosoft({account,scopes});}
+export async function calendar(path,options={}){await authReady;const account=msal.getActiveAccount();if(!account)throw Error('Keine Anmeldung');let token;try{token=(await msal.acquireTokenSilent({account,scopes,redirectUri:popupRedirectUri})).accessToken;}catch(e){if(e instanceof InteractionRequiredAuthError)throw Error('Bitte Outlook-Kalender verbinden.');throw e;}const url=new URL(path.startsWith('https:')?path:'https://graph.microsoft.com/v1.0'+path);if(url.origin!=='https://graph.microsoft.com'||!/^\/v1\.0\/me\/(calendarView|events)(\/|$)/.test(url.pathname))throw Error('Ungültiger Kalender-Endpunkt');const r=await fetch(url,{...options,cache:'no-store',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json',Prefer:'outlook.timezone="UTC", outlook.body-content-type="text"'}});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.error?.message||`Graph HTTP ${r.status}`);}return r.status===204?null:r.json();}

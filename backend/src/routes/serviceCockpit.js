@@ -1,0 +1,37 @@
+import {Router} from 'express';
+import sql from 'mssql';
+import pool from '../database/pool.js';
+import {openEasyTec} from '../database/easytec.js';
+import {requireRole} from '../middleware/auth.js';
+const router=Router();
+router.use(requireRole('admin','sales','gf','service'));
+const scope="CID='3' AND CONID='~' AND CGID='~' AND (beleg_geloescht IS NULL OR beleg_geloescht='0') AND NULLIF(LTRIM(RTRIM(beleg)),'') IS NOT NULL";
+const commercial=req=>['admin','sales','gf'].includes(req.user.role);
+let running=0;
+function wrap(fn){return async(req,res)=>{res.set('Cache-Control','no-store');if(running>=3)return res.status(429).json({error:'Bitte später erneut versuchen.'});running++;let c;try{c=await openEasyTec();await fn(req,res,c.request());}catch(e){console.error('Service cockpit:',e.message);res.status(503).json({error:'EasyTec-Serviceabfrage fehlgeschlagen.'});}finally{if(c)await c.close().catch(()=>{});running--;}};}
+const kinds=['','AUF','RAP','LS','RG','ANG','GUT','STO','BBS','ZA','BV','GAR'];
+const clean=(v,n)=>typeof v==='string'&&v.length<=n;
+router.get('/',wrap(async(req,res,r)=>{
+ const {year=String(new Date().getFullYear()),tab='overview',kind='',search='',status='',owner='',billed='',page='1'}=req.query;
+ const y=Number(year),p=Number(page);
+ if(!Number.isInteger(y)||y!==0&&(y<1900||y>2100)||!Number.isInteger(p)||p<1||p>10000||!['overview','orders','reports','dates','billing','history'].includes(tab)||!kinds.includes(kind)||!clean(search,100)||!clean(status,20)||!clean(owner,10)||!['','0','1','missing'].includes(billed))return res.status(400).json({error:'Ungültige Filter'});
+ if((tab==='billing'||billed)&&!commercial(req))return res.sendStatus(403);
+ const term=search.trim();
+ const matches=term?(await pool.query("SELECT customer_number FROM customers WHERE source='easytec' AND company_name ILIKE $1 LIMIT 1001",['%'+term.replace(/[\\%_]/g,c=>'\\'+c)+'%'])).rows:[];
+ if(matches.length>1000)return res.status(400).json({error:'Kundensuche bitte genauer eingrenzen.'});
+ r.input('year',sql.Int,y).input('kind',sql.VarChar(3),kind).input('status',sql.VarChar(20),status).input('owner',sql.VarChar(10),owner).input('billed',sql.VarChar(10),billed).input('search',sql.NVarChar(220),'%'+term.replace(/[~%_\[]/g,c=>'~'+c)+'%').input('offset',sql.Int,(p-1)*50);
+ const names=matches.map((m,i)=>{r.input('n'+i,sql.VarChar(50),m.customer_number);return '@n'+i;});
+ const datecol=tab==='dates'?'liefertermin':'belegdatum';
+ let f=`${scope} AND (@year=0 OR (${datecol}>=DATEFROMPARTS(CASE WHEN @year=0 THEN 1900 ELSE @year END,1,1) AND ${datecol}<DATEFROMPARTS(CASE WHEN @year=0 THEN 1901 ELSE @year+1 END,1,1))) AND (@kind='' OR belegart=@kind) AND (@status='' OR (@status='missing' AND NULLIF(LTRIM(RTRIM(arbeitsstatus)),'') IS NULL) OR arbeitsstatus=@status) AND (@owner='' OR verantwortlichid=@owner) AND (beleg LIKE @search ESCAPE '~' OR betreff LIKE @search ESCAPE '~' OR kunde LIKE @search ESCAPE '~' OR projektnummer LIKE @search ESCAPE '~' ${names.length?'OR kunde IN ('+names.join(',')+')':''})`;
+ if(tab==='orders')f+=" AND belegart='AUF'";
+ if(tab==='reports')f+=" AND belegart='RAP'";
+ if(tab==='dates')f+=" AND belegart='AUF' AND liefertermin>='19010101'";
+ if(tab==='billing')f+=" AND belegart IN ('AUF','RAP','LS')";
+ if(billed)f+=" AND ((@billed='missing' AND NULLIF(LTRIM(RTRIM(beleg_fakturiert)),'') IS NULL) OR beleg_fakturiert=@billed)";
+ const extra=commercial(req)?', beleg_fakturiert AS billed, fakturasperre AS blocked, gesamtwert AS amount, waehnr AS currency, rechnung AS invoice':'';
+ const result=await r.query(`SELECT COUNT(*) AS total FROM dbo.ETkdienst_kopf WHERE ${f}; SELECT beleg AS number, belegart AS kind,kunde AS customer,belegdatum AS date,betreff AS subject,arbeitsstatus AS status,verantwortlichid AS owner,projektnummer AS project,liefertermin AS delivery,datumleistung AS serviceFrom,datumleistungBis AS serviceTo,TerminGeplant AS planned ${extra} FROM dbo.ETkdienst_kopf WHERE ${f} ORDER BY ${datecol} DESC,beleg DESC,kunde,belegart OFFSET @offset ROWS FETCH NEXT 50 ROWS ONLY; ${tab==='overview'?`SELECT belegart AS kind,COUNT(*) AS count FROM dbo.ETkdienst_kopf WHERE ${f} GROUP BY belegart; SELECT YEAR(belegdatum) AS year,MONTH(belegdatum) AS month,belegart AS kind,COUNT(*) AS count FROM dbo.ETkdienst_kopf WHERE ${f} AND belegdatum IS NOT NULL GROUP BY YEAR(belegdatum),MONTH(belegdatum),belegart ORDER BY year,month;`:''}`);
+ const rows=result.recordsets[1];const customers=(await pool.query("SELECT id,customer_number,company_name FROM customers WHERE source='easytec' AND customer_number=ANY($1::text[])",[rows.map(x=>String(x.customer??'').trim())])).rows;
+ const map=new Map(customers.map(x=>[x.customer_number,x]));
+ res.json({total:result.recordsets[0][0].total,rows:rows.map(x=>({...x,crm:map.get(String(x.customer??'').trim())||null})),counts:result.recordsets[2]||[],months:result.recordsets[3]||[]});
+}));
+export default router;

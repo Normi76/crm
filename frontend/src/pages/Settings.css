@@ -1,0 +1,84 @@
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+.settings-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid var(--kh-hex-dbe3eb-475569, #dbe3eb);
+  border-radius: 8px;
+  background: var(--kh-hex-fff-1e293b, #fff);
+  color: var(--kh-hex-475569-b6c4d6, #475569);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.settings-tabs button.selected {
+  background: #0d9488;
+  color: white;
+  border-color: #0d9488;
+}
+
+.settings-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.settings-toolbar h2 {
+  margin-bottom: 5px;
+}
+
+.user-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.user-toggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: #0d9488;
+}
+
+.settings-error,
+.settings-success {
+  padding: 14px 18px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+
+.settings-error {
+  background: var(--kh-hex-fef2f2-4c2028, #fef2f2);
+  color: var(--kh-hex-991b1b-fca5a5, #991b1b);
+  border: 1px solid var(--kh-hex-fecaca-85404a, #fecaca);
+}
+
+.settings-success {
+  background: var(--kh-hex-f0fdf4-143c2b, #f0fdf4);
+  color: var(--kh-hex-166534-86efac, #166534);
+  border: 1px solid var(--kh-hex-bbf7d0-286344, #bbf7d0);
+}
+
+.table-wrapper select {
+  min-width: 140px;
+  padding: 8px;
+  border: 1px solid var(--kh-hex-cbd5e1-475569, #cbd5e1);
+  border-radius: 6px;
+  background: var(--kh-white-1e293b, white);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
