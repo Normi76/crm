@@ -1,1 +1,1 @@
-export const CRM_VERSION = "3.13.8";
+export const CRM_VERSION = "3.13.9";
