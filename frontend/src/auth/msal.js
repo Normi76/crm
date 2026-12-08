@@ -14,6 +14,14 @@ export const msal =
 let redirectToken = null;
 let tokenRequest = null;
 let redirectRequest = null;
+const transient = error => ['timed_out','monitor_window_timeout','monitor_popup_timeout','network_error','no_network_connectivity'].includes(error?.errorCode);
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+function notify(error) {
+  const message = transient(error) ? 'Microsoft-Anmeldung hat nicht rechtzeitig geantwortet. Bitte erneut anmelden.' : 'Microsoft-Sitzung muss überprüft werden. Bitte erneut anmelden.';
+  window.dispatchEvent(new CustomEvent('kh-auth-recovery', {detail: message}));
+  return new Error(message);
+}
+
 
 export const authReady = (async () => {
   await msal.initialize();
@@ -38,7 +46,8 @@ export const authReady = (async () => {
 })();
 
 export async function login() {
-  await authReady;
+  await msal.initialize();
+  await authReady.catch(() => null);
 
   return redirectRequest ??= msal.loginRedirect({
     ...loginRequest,
@@ -47,7 +56,8 @@ export async function login() {
 }
 
 export async function logout() {
-  await authReady;
+  await msal.initialize();
+  await authReady.catch(() => null);
 
   redirectToken = null;
   return msal.logoutRedirect({
@@ -71,31 +81,29 @@ export async function getAccessToken() {
   }
   if (tokenRequest) return tokenRequest;
   tokenRequest = (async () => {
-  try {
-    const response =
-      await msal.acquireTokenSilent({
-        ...loginRequest,
-        account
-      });
-
-    return response.accessToken;
-
-  } catch (error) {
-    if (
-      error instanceof InteractionRequiredAuthError
-    ) {
-      await msal.acquireTokenRedirect({
-        ...loginRequest,
-        account
-      });
-
-      throw new Error(
-        "Microsoft-Anmeldung wird erneuert."
-      );
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await msal.acquireTokenSilent({...loginRequest, account});
+        return response.accessToken;
+      } catch (error) {
+        if (transient(error) && attempt === 0) { await delay(1000); continue; }
+        if (transient(error) || error instanceof InteractionRequiredAuthError || error?.errorCode === 'interaction_in_progress') throw notify(error);
+        throw error;
+      }
     }
-
-    throw error;
-  }
   })().finally(() => { tokenRequest = null; });
   return tokenRequest;
+}
+
+// Explicit user action only; no automatic redirects or broad storage deletion.
+export async function recoverLogin() {
+  await msal.initialize();
+  await authReady.catch(() => null);
+  if (redirectRequest) return redirectRequest;
+  if (tokenRequest) await tokenRequest.catch(() => null);
+  redirectToken = null;
+  return redirectRequest ??= (async () => {
+    await msal.clearCache();
+    await msal.loginRedirect({...loginRequest, prompt: 'select_account'});
+  })().finally(() => { redirectRequest = null; });
 }

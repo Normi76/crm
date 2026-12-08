@@ -16,7 +16,8 @@ import {
   authReady,
   login,
   logout,
-  getAccessToken
+  getAccessToken,
+  recoverLogin
 } from "./msal";
 
 import "./auth.css";
@@ -95,13 +96,28 @@ export default function AuthGate({ children }) {
     };
   }, []);
 
+  useEffect(() => {
+    const handler = event => setError(event.detail);
+    window.addEventListener('kh-auth-recovery', handler);
+    return () => window.removeEventListener('kh-auth-recovery', handler);
+  }, []);
+
+  async function handleRecovery() {
+    if (signingIn) return;
+    if (user && !window.confirm('Erneute Anmeldung lädt das CRM neu. Nicht gespeicherte Eingaben können verloren gehen. Fortfahren?')) return;
+    setSigningIn(true);
+    setError('');
+    try { await recoverLogin(); }
+    catch (err) { setError(err.message); setSigningIn(false); }
+  }
+
   async function handleLogin() {
     if (signingIn) return;
     setSigningIn(true);
     setError("");
 
     try {
-      await login();
+      await (error ? recoverLogin() : login());
     } catch (err) {
       setError(err.message);
       setSigningIn(false);
@@ -213,6 +229,8 @@ export default function AuthGate({ children }) {
             Erneut überprüfen
           </button>
 
+          {error && <button className="microsoft-login" disabled={signingIn} onClick={handleRecovery}>Microsoft-Anmeldung erneuern</button>}
+
           <button
             className="auth-secondary"
             onClick={handleLogout}
@@ -233,7 +251,7 @@ export default function AuthGate({ children }) {
     }}>
       {error && (
         <p className="auth-error" role="alert">
-          {error}
+          {error} <button type="button" disabled={signingIn} onClick={handleRecovery}>Erneut anmelden</button>
         </p>
       )}
       {children}
