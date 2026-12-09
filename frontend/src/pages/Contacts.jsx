@@ -77,7 +77,7 @@ export default function Contacts() {
             <tbody>
               {contacts.map((contact) => (
                 <tr key={contact.id}>
-                  <td>{contact.name}</td>
+                  <td>{contact.name}{contact.easytec_inactive_at && <div style={{color:"#dc2626"}}>Inaktiv seit {new Date(contact.easytec_inactive_at).toLocaleDateString("de-DE")}</div>}</td>
 
                   <td>
                     <Link

@@ -195,7 +195,7 @@ export default function EasyTecSettings() {
             <EasyTecSchedule onSaved={load} />
             {preview && (
                 <section className="card">
-                    <h2>Importvorschau</h2>
+                    <h2>Importvorschau</h2>{preview.contactDeactivationSkipped && <p>Schutz aktiv: Kontaktdeaktivierung wegen auffälliger Datenmenge übersprungen.</p>}
 
                     <div className="easytec-grid">
                         {[
@@ -213,6 +213,8 @@ export default function EasyTecSettings() {
                                 preview.contactsNew],
                             ["Geänderte Ansprechpartner",
                                 preview.contactsChanged],
+                            ["Kontakte deaktiviert",preview.contactsDeactivated],
+                            ["Kontakte reaktiviert",preview.contactsReactivated],
                             ["Kundenkonflikte",
                                 preview.customersConflicts],
                             ["Kontaktkonflikte",
@@ -282,7 +284,7 @@ export default function EasyTecSettings() {
                                 <th>Status</th>
                                 <th>Neue Kunden</th>
                                 <th>Geänderte Kunden</th>
-                                <th>Neue Kontakte</th>
+                                <th>Neue Kontakte</th><th>Deaktiviert</th><th>Reaktiviert</th>
                                 <th>Fehler</th>
                             </tr>
                         </thead>
@@ -324,15 +326,16 @@ export default function EasyTecSettings() {
                                         )}
                                     </td>
 
+                                    <td>{format(item.statistics?.contactsDeactivated)}</td><td>{format(item.statistics?.contactsReactivated)}</td>
                                     <td>
-                                        {item.error_message || "–"}
+                                        {item.error_message || (item.statistics?.contactDeactivationSkipped ? "Kontaktdeaktivierung übersprungen (Mengenschutz)" : "–")}
                                     </td>
                                 </tr>
                             ))}
 
                             {!status?.logs?.length && (
                                 <tr>
-                                    <td colSpan={6}>
+                                    <td colSpan={10}>
                                         Noch kein Import durchgeführt.
                                     </td>
                                 </tr>

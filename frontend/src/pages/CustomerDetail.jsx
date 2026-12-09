@@ -244,7 +244,7 @@ function CustomerRecord({ id }) {
               className="contact-card"
               key={contact.id}
             >
-              <strong>{contact.name}</strong>
+              <strong>{contact.name}</strong>{contact.easytec_inactive_at && <p style={{color:"#dc2626",fontWeight:600}}>Inaktiv – nicht mehr in EasyTec vorhanden (seit {new Date(contact.easytec_inactive_at).toLocaleDateString("de-DE")})</p>}
               <ContactPosition contact={contact} onSaved={result=>setCustomer(prev=>({...prev,contacts:prev.contacts.map(c=>String(c.id)===String(contact.id)?{...c,...result}:c)}))}/>
               {contact.department && <p>{contact.department}</p>}
               {contact.mobile && <p>Mobil: <a href={`tel:${contact.mobile}`}>{contact.mobile}</a></p>}

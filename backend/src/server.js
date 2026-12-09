@@ -1,3 +1,4 @@
+import followupsRouter from "./routes/offerFollowups.js";
 import brandRouter, {publicBrand} from "./routes/companyBrand.js";
 import campaignsRouter from "./routes/campaigns.js";
 import modulesRouter from "./routes/modules.js";
@@ -91,6 +92,7 @@ app.use("/api/company-brand", brandRouter);
 app.use("/api/modules", modulesRouter);
 app.use("/api/campaigns", requireRole("admin", "sales", "gf"), requireModule("sales_campaigns"));
 app.use("/api/campaigns", campaignsRouter);
+app.use("/api/offer-followups", requireRole("admin","sales","gf"), requireModule("offer_followups"), followupsRouter);
 app.use("/api/workplace", workplaceRouter);
 app.use("/api/offer-calculation",offerCalculationRouter);
 app.use("/api/visits", visitsRouter);

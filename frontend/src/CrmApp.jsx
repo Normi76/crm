@@ -1,4 +1,5 @@
 import { ModuleProvider } from "./contexts/ModuleContext";
+import OfferFollowups from "./pages/OfferFollowups";
 import Campaigns from "./pages/Campaigns";
 import Workplace,{WorkplaceProvider} from "./components/Workplace";
 import Visits from "./pages/Visits";
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="contacts" element={<Contacts />} />
 
           <Route path="sales" element={<Sales />} />
+          <Route path="offer-followups" element={<OfferFollowups/>}/>
           <Route path="campaigns" element={<Campaigns />} />
           <Route path="tasks" element={<Tasks />} />
           <Route path="activities" element={<Activities />} />

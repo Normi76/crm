@@ -104,7 +104,7 @@ async function createPlan(db, data) {
             customer_id,
             external_id,
             source,
-            easytec_data
+            easytec_data, easytec_inactive_at
         FROM contacts
         WHERE external_id IS NOT NULL
     `);
@@ -131,6 +131,9 @@ async function createPlan(db, data) {
         contactsChanged: 0,
         contactsUnchanged: 0,
         contactsConflicts: 0,
+        contactsDeactivated: 0,
+        contactsReactivated: 0,
+        contactDeactivationSkipped: false,
         conflicts: []
     };
 
@@ -216,7 +219,20 @@ async function createPlan(db, data) {
         }
     }
 
-    return { stats, blocked };
+    const seen = new Set(data.contacts.map(c => JSON.stringify([c.customer_number,c.external_id])));
+    const eligible = new Map(data.customers.filter(c => !blocked.has(c.customer_number)).map(c => [String(existing.get(c.customer_number)?.id),c.customer_number]));
+    const missing = [];
+    for (const row of contacts.rows) {
+        if (row.source !== 'easytec' || !eligible.has(String(row.customer_id))) continue;
+        const present = seen.has(JSON.stringify([eligible.get(String(row.customer_id)),row.external_id]));
+        if (!present && !row.easytec_inactive_at) missing.push([String(row.customer_id),row.external_id]);
+        if (present && row.easytec_inactive_at) stats.contactsReactivated++;
+    }
+    // Fail closed on empty or unusually reduced snapshots. Missing customers are never deactivated here.
+    const activeCount = contacts.rows.filter(c => c.source === 'easytec' && !c.easytec_inactive_at).length;
+    stats.contactDeactivationSkipped = !data.contacts.length || missing.length > Math.max(1,Math.floor(activeCount * 0.05));
+    stats.contactsDeactivated = stats.contactDeactivationSkipped ? 0 : missing.length;
+    return { stats, blocked, missing: stats.contactDeactivationSkipped ? [] : missing };
 }
 
 export async function previewEasyTec() {
@@ -389,8 +405,9 @@ export async function syncEasyTec(userId, automatic = false) {
                         EXCLUDED.easytec_person_id,
                     easytec_data = EXCLUDED.easytec_data,
                     easytec_synced_at = NOW(),
+                    easytec_inactive_at = NULL,
                     updated_at = CASE
-                        WHEN contacts.easytec_data
+                        WHEN contacts.easytec_inactive_at IS NOT NULL OR contacts.easytec_data
                             IS DISTINCT FROM EXCLUDED.easytec_data
                         THEN NOW()
                         ELSE contacts.updated_at
@@ -409,6 +426,11 @@ export async function syncEasyTec(userId, automatic = false) {
             ]);
         }
 
+        const removed = await db.query(`UPDATE contacts c SET easytec_inactive_at=now(), updated_at=now()
+            FROM jsonb_to_recordset($1::jsonb) AS m(customer_id bigint, external_id text)
+            WHERE c.customer_id=m.customer_id AND c.external_id=m.external_id AND c.source='easytec' AND c.easytec_inactive_at IS NULL`,
+            [JSON.stringify(plan.missing.map(([customer_id,external_id])=>({customer_id,external_id})))]);
+        plan.stats.contactsDeactivated=removed.rowCount;
         await db.query(`
             UPDATE easytec_sync_log
             SET

@@ -15,7 +15,7 @@ router.patch('/:id/position', requireRole('admin','sales','gf','service'), async
 router.get("/", async (req, res) => {
   const result = await pool.query(`
     SELECT
-      ct.id,
+      ct.id, ct.easytec_inactive_at,
       ct.customer_id AS "customerId",
       c.company_name AS customer,
       c.customer_number AS "customerNumber",

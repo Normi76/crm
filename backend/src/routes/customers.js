@@ -37,7 +37,7 @@ const customerQuery = `
       (
         SELECT json_agg(
           json_build_object(
-            'id', ct.id,
+            'id', ct.id, 'easytec_inactive_at', ct.easytec_inactive_at,
             'name', COALESCE(
               ct.display_name,
               concat_ws(' ', ct.first_name, ct.last_name)
@@ -116,7 +116,7 @@ router.get(
     const result = await pool.query(
       `
       SELECT
-        id,
+        id, easytec_inactive_at,
         COALESCE(display_name, concat_ws(' ', first_name, last_name)) AS name,
         COALESCE(crm_position,position) AS position, crm_position, position AS easytec_position,
         department,

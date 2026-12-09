@@ -33,6 +33,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  offerFollowups:(path="",method="GET",data)=>request("/offer-followups"+path,{method,cache:"no-store",...(data===undefined?{}:{body:JSON.stringify(data)})}),
   getCompanyBrand:()=>request("/company-brand",{cache:"no-store"}),
   saveCompanyBrand:data=>request("/company-brand",{method:"PUT",body:JSON.stringify(data)}),
   getModules: () => request("/modules", {cache:"no-store"}),

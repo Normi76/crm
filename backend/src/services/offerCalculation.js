@@ -20,7 +20,7 @@ export async function offerSource(request,scope){
  WHEN suffix IN ('_MAT','-MAT') THEN 'material' WHEN suffix IN ('TEST','-TEST','SAVE','DUMMY','VORLAGE','_VORLAGE','-LV','-GAEB','_GAEB') THEN 'helper'
  WHEN (suffix LIKE 'V%' OR suffix LIKE '[_]V%') AND TRY_CONVERT(int,REPLACE(REPLACE(suffix,'_',''),'V',''))>0 THEN 'version'
  WHEN LEN(suffix)=1 AND suffix LIKE '[A-Z]' THEN 'letters' ELSE 'other' END ruleKey
- FROM (SELECT CONID,CID,CGID,adrenr,projektnummer,projekt,erfdatum,wert,VerantwortlichId,statusid,aufstatusdatum,LTRIM(RTRIM(projektnummer)) nummer,
+ FROM (SELECT CONID,CID,CGID,adrenr,projektnummer,projekt,erfdatum,abgabedatum,vorlagedatum,erfkz,wert,VerantwortlichId,statusid,aufstatusdatum,LTRIM(RTRIM(projektnummer)) nummer,
  CASE WHEN LEN(LTRIM(RTRIM(projektnummer)))>=9 AND LEFT(LTRIM(RTRIM(projektnummer)),9) NOT LIKE '%[^0-9]%' THEN LEFT(LTRIM(RTRIM(projektnummer)),9) ELSE LTRIM(RTRIM(projektnummer)) END baseNumber,
  CASE WHEN LEN(LTRIM(RTRIM(projektnummer)))>=9 AND LEFT(LTRIM(RTRIM(projektnummer)),9) NOT LIKE '%[^0-9]%' THEN UPPER(SUBSTRING(LTRIM(RTRIM(projektnummer)),10,100)) ELSE '' END suffix FROM dbo.ETAngProjekt WHERE ${scope}) b) a
  LEFT JOIN OPENJSON(@offerOverrides) WITH (customer nvarchar(50),base nvarchar(100),[rule] nvarchar(30),mode nvarchar(20)) o ON o.customer=LTRIM(RTRIM(a.adrenr)) AND o.base=a.baseNumber AND o.[rule]=a.ruleKey

@@ -9,7 +9,7 @@ router.get("/", async (req,res,next) => {
   } catch(error) { next(error); }
 });
 router.put("/:key", requireRole("admin"), async (req,res,next) => {
-  if(req.params.key !== "sales_campaigns" || typeof req.body?.enabled !== "boolean") return res.status(400).json({error:"Ungültiges Modul oder Status."});
+  if(!["sales_campaigns","offer_followups"].includes(req.params.key) || typeof req.body?.enabled !== "boolean") return res.status(400).json({error:"Ungültiges Modul oder Status."});
   let client;
   try {
     client=await pool.connect();
