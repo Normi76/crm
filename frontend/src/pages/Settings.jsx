@@ -32,6 +32,21 @@ export default function Settings() {
 
 function AdminSettings() {
   const [tab, setTab] = useState("users");
+  const [presence,setPresence]=useState(null);
+  const [loginHistory,setLoginHistory]=useState(null);
+  const fmt=v=>v?new Date(v).toLocaleString('de-DE'):'–';
+  const stat=id=>presence?.find(p=>String(p.id)===String(id));
+  async function exportLogins(){try{
+    const history=await api.getLoginHistory();const stats=await api.getPresence();
+    const {default:ExcelJS}=await import('exceljs');const wb=new ExcelJS.Workbook();
+    const sheet=wb.addWorksheet('Benutzer');sheet.addRow(['Benutzer','E-Mail','Letzte CRM-Sitzung','Letzte Rückmeldung','Sitzungen gesamt']);
+    users.forEach(u=>{const p=stats.find(x=>String(x.id)===String(u.id));sheet.addRow([u.display_name,u.email,fmt(p?.last_login),fmt(p?.seen),Number(p?.login_count||0)])});
+    const h=wb.addWorksheet('Historie 90 Tage');h.addRow(['Benutzer','E-Mail','Sitzungsbeginn']);history.forEach(r=>h.addRow([r.display_name,r.email,fmt(r.login_at)]));
+    for(const ws of [sheet,h]){ws.getRow(1).font={bold:true};ws.columns.forEach(c=>c.width=32);ws.views=[{state:'frozen',ySplit:1}]}
+    const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='KH-CRM-Anmeldestatistik.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(e){setError(e.message)}}
+
+  useEffect(()=>{if(tab!=="users")return;let stopped=false,running=false;async function tick(){if(stopped||running)return;running=true;try{const list=await api.getPresence();if(!stopped)setPresence(list)}catch{if(!stopped)setPresence(null)}finally{running=false}}tick();const timer=setInterval(tick,30000);return()=>{stopped=true;clearInterval(timer)}},[tab]);
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
   const [audit, setAudit] = useState([]);
@@ -185,6 +200,7 @@ function AdminSettings() {
                       <th>Rolle</th>
                       <th>Freigabe</th>
                       <th>Status</th>
+                      <th>CRM-Anwesenheit</th><th>Letzte Sitzung</th><th>Letzte Rückmeldung</th><th>Sitzungen gesamt</th>
                       <th>Aktion</th>
                     </tr>
                   </thead>
@@ -232,6 +248,8 @@ function AdminSettings() {
                             {item.active ? "Aktiv" : "Gesperrt"}
                           </span>
                         </td>
+                        <td>{!item.active ? "–" : presence===null ? "Nicht verfügbar" : stat(item.id)?.online ? <span className="badge active-badge">Online</span> : "Offline"}</td>
+                        <td>{fmt(stat(item.id)?.last_login)}</td><td>{fmt(stat(item.id)?.seen)}</td><td>{presence===null?'–':stat(item.id)?.login_count||0}</td>
                         <td>
                           <button
                             className="primary-button"
@@ -248,8 +266,11 @@ function AdminSettings() {
                 </table>
               </div>
 
+              <div className="settings-toolbar"><button className="primary-button" onClick={exportLogins}>Excel-Export</button><button className="primary-button" onClick={async()=>{try{setLoginHistory(await api.getLoginHistory())}catch(e){setError(e.message)}}}>Anmeldehistorie laden</button></div>
+              {loginHistory!==null&&<div className="table-wrapper" style={{maxHeight:400,overflow:'auto'}}><table><thead><tr><th>Benutzer</th><th>E-Mail</th><th>Sitzungsbeginn</th></tr></thead><tbody>{loginHistory.map((r,i)=><tr key={i}><td>{r.display_name}</td><td>{r.email}</td><td>{fmt(r.login_at)}</td></tr>)}</tbody></table></div>}
+              <p className="muted">Statistik ab Version 3.14.6. Eine neue CRM-Sitzung wird nach mehr als zwei Minuten ohne Rückmeldung gezählt, nicht jede Microsoft-Anmeldung. Historie: 90 Tage.</p>
               <p className="muted">
-                Neue Benutzer erscheinen nach ihrer ersten
+                Online bedeutet eine CRM-Rückmeldung innerhalb der letzten zwei Minuten. Hintergrund-Tabs können verzögert reagieren. Neue Benutzer erscheinen nach ihrer ersten
                 Microsoft-Anmeldung automatisch in dieser Liste.
               </p>
             </section>

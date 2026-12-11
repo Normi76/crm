@@ -88,6 +88,27 @@ app.get("/api/auth/me", (req, res) => {
 // Alle CRM-Daten benoetigen einen aktiven Benutzer.
 
 app.use("/api", requireActive);
+// Persistent CRM presence. A new presence period starts after 2 minutes without heartbeat.
+app.post('/api/presence', async (req,res,next) => {
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[req.user.id]);
+    const result=await client.query('SELECT last_seen FROM crm_login_stats WHERE user_id=$1',[req.user.id]);
+    const fresh=!result.rowCount || Date.now()-new Date(result.rows[0].last_seen).getTime()>120000;
+    await client.query(`INSERT INTO crm_login_stats(user_id,last_seen,last_login,login_count) VALUES($1,now(),now(),1)
+      ON CONFLICT(user_id) DO UPDATE SET last_seen=now(),last_login=CASE WHEN $2 THEN now() ELSE crm_login_stats.last_login END,login_count=crm_login_stats.login_count+CASE WHEN $2 THEN 1 ELSE 0 END`,[req.user.id,fresh]);
+    if(fresh) await client.query('INSERT INTO crm_login_history(user_id,login_at) VALUES($1,now())',[req.user.id]);
+    if(fresh) await client.query("DELETE FROM crm_login_history WHERE login_at < now()-interval '90 days'");
+    await client.query('COMMIT');res.sendStatus(204);
+  } catch(e){await client.query('ROLLBACK');next(e)} finally{client.release()}
+});
+app.get('/api/presence', requireRole('admin'), async(req,res,next)=>{
+ try{const r=await pool.query("SELECT user_id AS id,last_seen AS seen,last_login,login_count,last_seen>now()-interval '2 minutes' AS online FROM crm_login_stats");res.set('Cache-Control','no-store').json(r.rows)}catch(e){next(e)}
+});
+app.get('/api/login-history',requireRole('admin'),async(req,res,next)=>{
+ try{const r=await pool.query("SELECT h.login_at,u.display_name,u.email FROM crm_login_history h JOIN users u ON u.id=h.user_id WHERE h.login_at>=now()-interval '90 days' ORDER BY h.login_at DESC");res.set('Cache-Control','no-store').json(r.rows)}catch(e){next(e)}
+});
 app.use("/api/company-brand", brandRouter);
 app.use("/api/modules", modulesRouter);
 app.use("/api/campaigns", requireRole("admin", "sales", "gf"), requireModule("sales_campaigns"));

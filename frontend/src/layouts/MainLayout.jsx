@@ -1,3 +1,5 @@
+import {api} from "../services/api";
+import {useAuth} from "../auth/AuthContext";
 import Notifications from "../components/Notifications";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
@@ -5,6 +7,8 @@ import { Menu, X, LayoutDashboard, Building2, ListTodo, Star } from "lucide-reac
 import Sidebar from "../components/Sidebar";
 import Header from "../components/Header";
 export default function MainLayout() {
+ const {user}=useAuth();
+ useEffect(()=>{let stopped=false,running=false;async function tick(){if(stopped||running)return;running=true;try{await api.presence()}catch{}finally{running=false}}tick();const timer=setInterval(tick,30000);window.addEventListener('focus',tick);return()=>{stopped=true;clearInterval(timer);window.removeEventListener('focus',tick)}},[user.id]);
  const [open,setOpen]=useState(false); const location=useLocation(); const trigger=useRef(null); const close=useRef(null);
  useEffect(()=>{setOpen(false)},[location.key]);
  useEffect(()=>{if(!open)return;close.current?.focus();const key=e=>{if(e.key==='Escape'){setOpen(false);trigger.current?.focus()}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[open]);
