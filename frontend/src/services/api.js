@@ -33,6 +33,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  outlookContacts:(path="",method="GET",data)=>request("/outlook-contacts"+path,{method,cache:"no-store",...(data===undefined?{}:{body:JSON.stringify(data)})}),
   getLoginHistory:()=>request("/login-history",{cache:"no-store"}),
   getPresence:()=>request("/presence",{cache:"no-store"}),
   presence:()=>request("/presence",{method:"POST",cache:"no-store"}),

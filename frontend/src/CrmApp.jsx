@@ -1,3 +1,4 @@
+import OutlookContacts from "./pages/OutlookContacts";
 import { ModuleProvider } from "./contexts/ModuleContext";
 import OfferFollowups from "./pages/OfferFollowups";
 import Campaigns from "./pages/Campaigns";
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="customer-development" element={<CustomerDevelopment />} />
           <Route path="customers/:id" element={<CustomerDetail />} />
           <Route path="contacts" element={<Contacts />} />
+          <Route path="outlook-contacts" element={<OutlookContacts />} />
 
           <Route path="sales" element={<Sales />} />
           <Route path="offer-followups" element={<OfferFollowups/>}/>

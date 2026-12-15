@@ -1,3 +1,5 @@
+import outlookContactsRouter from "./routes/outlookContacts.js";
+import {startOutlookScheduler,stopOutlookScheduler} from "./services/outlookContactsSync.js";
 import followupsRouter from "./routes/offerFollowups.js";
 import brandRouter, {publicBrand} from "./routes/companyBrand.js";
 import campaignsRouter from "./routes/campaigns.js";
@@ -88,6 +90,7 @@ app.get("/api/auth/me", (req, res) => {
 // Alle CRM-Daten benoetigen einen aktiven Benutzer.
 
 app.use("/api", requireActive);
+app.use("/api/outlook-contacts", outlookContactsRouter);
 // Persistent CRM presence. A new presence period starts after 2 minutes without heartbeat.
 app.post('/api/presence', async (req,res,next) => {
   const client=await pool.connect();
@@ -175,7 +178,9 @@ const server = app.listen(
 );
 
 startScheduler();
+startOutlookScheduler();
 async function shutdown() {
+  await stopOutlookScheduler();
   await stopScheduler();
   server.close(async () => {
     await pool.end();

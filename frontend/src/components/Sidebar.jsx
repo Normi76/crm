@@ -31,6 +31,7 @@ const navigation = [
   { name: "Kunden", path: "/customers", icon: Building2 },
   { name: "Kundenentwicklung", path: "/customer-development", icon: TrendingUp },
   { name: "Kontakte", path: "/contacts", icon: Users },
+  { name: "Outlook-Geschäftskontakte", path: "/outlook-contacts", icon: Users },
   { name: "Vertrieb", path: "/sales", icon: Handshake },
   { name: "Angebotswiedervorlage", path: "/offer-followups", icon: ListTodo },
   { name: "Vertriebskampagnen", path: "/campaigns", icon: Target },
@@ -66,6 +67,7 @@ export default function Sidebar({onNavigate,closeRef,onClose}) {
 
       <nav>
         {navigation.filter(item => {
+          if (item.path === "/outlook-contacts") return modules.outlook_contacts === true;
           if (item.path === "/offer-followups") return modules.offer_followups === true && ["admin","sales","gf"].includes(user.role);
           if (item.path === "/campaigns") return modules.sales_campaigns === true && ["admin","sales","gf"].includes(user.role);
           if (item.path === "/service") return ["admin", "sales", "gf", "service"].includes(user.role);

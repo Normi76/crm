@@ -45,12 +45,14 @@ export default function Customers() {
   }
   const customers = data || [];
   const [teamFilter,setTeamFilter]=useState("all");
+  const [statusFilter,setStatusFilter]=useState("all");
   const [staff,setStaff]=useState([]);
   useEffect(()=>{api.getTeamUsers().then(setStaff).catch(()=>{})},[]);
 
   const filteredCustomers = customers.filter(
     (customer) =>
       (!onlyFav||w.ids.has(String(customer.id))) &&
+      (statusFilter==='all'||customer.status===statusFilter) &&
       (teamFilter==='all'||(teamFilter==='none'?!customer.team?.some(m=>m.kind==='owner'):customer.team?.some(m=>teamFilter==='mine'?String(m.user_id)===String(user.id):teamFilter==='member'?String(m.user_id)===String(user.id)&&m.kind!=='owner':String(m.user_id)===teamFilter))) &&
       [
         customer.name,
@@ -91,6 +93,7 @@ export default function Customers() {
             />
           </div>
 
+          <select aria-label="Kundenstatus" value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(1)}}><option value="all">Alle Status</option><option value="Aktiv">Aktive Kunden</option><option value="Interessent">Interessenten</option><option value="Inaktiv">Inaktive Kunden</option></select>
           <FavoriteFilter value={onlyFav} onChange={v=>{setOnlyFav(v);setPage(1)}}/>
           <select value={teamFilter} onChange={e=>{setTeamFilter(e.target.value);setPage(1)}}><option value="all">Alle Kunden</option><option value="mine">Meine Kunden</option><option value="member">Mitbetreute Kunden</option><option value="none">Ohne Hauptverantwortlichen</option>{staff.map(u=><option key={u.id} value={u.id}>{u.display_name}</option>)}</select>
           <span className="muted">

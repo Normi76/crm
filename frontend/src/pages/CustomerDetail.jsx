@@ -1,4 +1,5 @@
-import ContactPosition from "../components/ContactPosition";
+import {CustomerOutlookContacts,UnifiedContacts} from "./OutlookCustomerMatching";
+import {useModules} from "../contexts/ModuleContext";
 import CustomerChronicle from "./CustomerChronicle";
 import {FavoriteStar,useRecent} from "../components/Workplace";
 import Visits from "./Visits";
@@ -37,6 +38,7 @@ export default function CustomerDetail() {
 
 function CustomerRecord({ id }) {
   const { user } = useAuth();
+  const {modules}=useModules();
   const [businessTab, setBusinessTab] = useState("master");
   const canWrite = ["admin", "sales", "gf", "service"].includes(user.role);
   const [customer, setCustomer] = useState(null);
@@ -177,8 +179,9 @@ function CustomerRecord({ id }) {
       </div>
 
       <CustomerExport customer={customer} />
-      {<nav className="business-tabs" aria-label="Kundenakte">{Object.entries({master:"Stammdaten / Ansprechpartner", ...(customer.source === "easytec" && ["admin","sales","gf"].includes(user.role) ? {offers:"Angebote",orders:"Aufträge",invoices:"Rechnungen",history:"Umsatzhistorie",development:"Kundenentwicklung"} : {}),...(customer.source === "easytec" ? {service:"Kundendienst"} : {}),...(["admin","sales","gf"].includes(user.role)?{pipeline:"Verkaufschancen",visits:"Besuche"}:{}),chronicle:"Kundenchronik",team:"Kundenbetreuung",tasks:"Aufgaben",activities:"Aktivitäten",emails:"E-Mails",calendar:"Termine",documents:"Dokumente",notes:"Notizen"}).map(([key,label])=><button key={key} aria-pressed={businessTab===key} onClick={()=>setBusinessTab(key)}>{label}</button>)}</nav>}
+      {<nav className="business-tabs" aria-label="Kundenakte">{Object.entries({master:"Stammdaten / Ansprechpartner",...(modules.outlook_contacts?{outlook:"Outlook-Kontakte"}:{}), ...(customer.source === "easytec" && ["admin","sales","gf"].includes(user.role) ? {offers:"Angebote",orders:"Aufträge",invoices:"Rechnungen",history:"Umsatzhistorie",development:"Kundenentwicklung"} : {}),...(customer.source === "easytec" ? {service:"Kundendienst"} : {}),...(["admin","sales","gf"].includes(user.role)?{pipeline:"Verkaufschancen",visits:"Besuche"}:{}),chronicle:"Kundenchronik",team:"Kundenbetreuung",tasks:"Aufgaben",activities:"Aktivitäten",emails:"E-Mails",calendar:"Termine",documents:"Dokumente",notes:"Notizen"}).map(([key,label])=><button key={key} aria-pressed={businessTab===key} onClick={()=>setBusinessTab(key)}>{label}</button>)}</nav>}
       <Presence id={id} />
+      {businessTab === "outlook" && modules.outlook_contacts && <CustomerOutlookContacts id={id} />}
       {businessTab === "visits" && <Visits customerId={id} />}
       {businessTab === "team" && <CustomerTeam id={id} />}
       {businessTab === "development" && <CustomerActivity customerId={id} />}
@@ -236,39 +239,7 @@ function CustomerRecord({ id }) {
           </div>
         </section>
 
-        <section className="card">
-          <h2>Ansprechpartner</h2>
-
-          {customer.contacts.map((contact) => (
-            <div
-              className="contact-card"
-              key={contact.id}
-            >
-              <strong>{contact.name}</strong>{contact.easytec_inactive_at && <p style={{color:"#dc2626",fontWeight:600}}>Inaktiv – nicht mehr in EasyTec vorhanden (seit {new Date(contact.easytec_inactive_at).toLocaleDateString("de-DE")})</p>}
-              <ContactPosition contact={contact} onSaved={result=>setCustomer(prev=>({...prev,contacts:prev.contacts.map(c=>String(c.id)===String(contact.id)?{...c,...result}:c)}))}/>
-              {contact.department && <p>{contact.department}</p>}
-              {contact.mobile && <p>Mobil: <a href={`tel:${contact.mobile}`}>{contact.mobile}</a></p>}
-
-              {contact.phoneDisplay && (
-                <p>
-                  {contact.phoneDial ? <a href={`tel:${contact.phoneDial}`}>{contact.phoneDisplay}</a> : contact.phoneDisplay}
-                </p>
-              )}
-
-              {contact.email && (
-                <a href={`mailto:${contact.email}`}>
-                  {contact.email}
-                </a>
-              )}
-            </div>
-          ))}
-
-          {customer.contacts.length === 0 && (
-            <p className="muted">
-              Keine Ansprechpartner vorhanden.
-            </p>
-          )}
-        </section>
+        <UnifiedContacts id={id} contacts={customer.contacts} enabled={modules.outlook_contacts===true} source={customer.source} onSaved={(contact,result)=>setCustomer(prev=>({...prev,contacts:prev.contacts.map(c=>String(c.id)===String(contact.id)?{...c,...result}:c)}))}/>
       </div>}
       {customer.source === "easytec" && ["admin", "sales", "gf"].includes(user.role) && ["offers","orders","invoices","history"].includes(businessTab) && <CustomerBusiness key={businessTab} id={id} kind={businessTab}/>}
       {(businessTab === "master" || businessTab === "notes") && <section className="card notes-card">
