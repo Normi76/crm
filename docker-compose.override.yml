@@ -9,6 +9,7 @@ services:
     restart: unless-stopped
 
     environment:
+      OUTLOOK_CONTACTS_CLIENT_SECRET: ${OUTLOOK_CONTACTS_CLIENT_SECRET:-}
       NODE_ENV: production
       PORT: 3000
       DB_HOST: database
