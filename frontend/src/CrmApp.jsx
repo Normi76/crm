@@ -1,3 +1,6 @@
+import ProspectRoute from "./components/ProspectRoute";
+import PurchaseCockpit from "./pages/PurchaseCockpit";
+import Suppliers from "./pages/Suppliers";
 import OutlookContacts from "./pages/OutlookContacts";
 import { ModuleProvider } from "./contexts/ModuleContext";
 import OfferFollowups from "./pages/OfferFollowups";
@@ -35,6 +38,10 @@ export default function App() {
         <Route element={<MainLayout />}>
           <Route index element={<Dashboard />} /><Route path="workplace" element={<Workplace/>}/>
 
+          <Route path="suppliers" element={<Suppliers/>}/>
+          <Route path="purchase" element={<PurchaseCockpit/>}/>
+          <Route path="prospects" element={<ProspectRoute/>}/>
+          <Route path="prospects/:number" element={<ProspectRoute/>}/>
           <Route path="customers" element={<Customers />} />
           <Route path="customer-development" element={<CustomerDevelopment />} />
           <Route path="customers/:id" element={<CustomerDetail />} />

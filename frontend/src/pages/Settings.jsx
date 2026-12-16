@@ -285,6 +285,7 @@ function AdminSettings() {
                 ["Vertrieb", "Kunden, Kontakte, Notizen und Umsätze"],
                 ["Geschäftsführung", "Vertriebsrechte und kaufmännische Dashboard-Kennzahlen"],
                 ["Service", "Kunden, Kontakte und Notizen ohne Umsätze"],
+                ["Einkauf", "Lieferanten und Einkaufsstammdaten; allgemeiner CRM-Lesezugriff"],
                 ["Leser", "Lesender Zugriff ohne Umsätze"]
               ].map(([name, description]) => (
                 <div className="integration-row" key={name}>

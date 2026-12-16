@@ -7,6 +7,7 @@ export const roleNames = {
   sales: "Vertrieb",
   gf: "Geschäftsführung",
   service: "Service",
+  purchase: "Einkauf",
   reader: "Leser",
   user: "Leser"
 };

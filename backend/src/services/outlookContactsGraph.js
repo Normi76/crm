@@ -1,5 +1,5 @@
 import {setTimeout as delay} from 'node:timers/promises';
-// Graph app-only, fixed mailbox; never sends a write request to Graph.
+// Graph app-only, fixed mailbox; writes only via explicitly enabled CRM routes.
 const tenant='d4ce7a14-6ba6-4988-9d6b-7bfddd871061';
 const client='7336b3ee-c0de-4dbf-82c1-a5ae96e17fc6';
 export const mailbox='geschaeftskontakte@klebs-hartmann.de';
@@ -36,5 +36,15 @@ export function graphClient({fetcher=fetch,secret=process.env.OUTLOOK_CONTACTS_C
   for(let i=0;i<queue.length;i++){const f=queue[i],path='/contactFolders/'+encodeURIComponent(f.id);for await(const c of pages(path+'/contacts?$top=100&$select='+fields))add(c,f.name);await enqueue(path+'/childFolders?$top=100&$select=id,displayName',f.name);}
   return {contacts:[...result.values()],folders:folders.size};
  }
- return {test,collect};
+ // No automatic retries for writes: a lost response may mean a successful creation.
+ const contactPath=(id,folderId)=> (folderId?'/contactFolders/'+encodeURIComponent(folderId):'')+'/contacts'+(id?'/'+encodeURIComponent(id):'');
+ async function write(method,id,body,etag,folderId){
+  const url=root+contactPath(id,folderId);
+  let response;const bearer=await access();
+  try {response=await fetcher(url,{method,redirect:'error',headers:{Authorization:'Bearer '+bearer,Prefer:'IdType="ImmutableId"','Content-Type':'application/json',Accept:'application/json',...(etag?{'If-Match':etag}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});}catch{throw new SyncError('Graph-Schreibstatus unklar. Erst synchronisieren und prüfen, nicht erneut speichern.');}
+  if(!response.ok){const status=response.status;await response.body?.cancel().catch(()=>{});throw new SyncError('Graph-Schreibzugriff: HTTP '+status+(status>=500?' – Ergebnis prüfen, nicht erneut speichern.':''));}
+  try{const data=await response.json();if(!data.id)throw Error();return data;}catch{throw new SyncError('Graph-Schreibstatus unklar. Synchronisieren und prüfen.');}
+ }
+ async function readContact(id,folderId){return get(root+contactPath(id,folderId));}
+ return {test,collect,readContact,createContact:body=>write('POST',null,body),updateContact:(id,body,etag,folderId)=>write('PATCH',id,body,etag,folderId)};
 }

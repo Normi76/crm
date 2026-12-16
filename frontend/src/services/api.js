@@ -33,6 +33,12 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  prospects:async(path="",method="GET",data)=>{
+    const signal=method==="GET"?AbortSignal.timeout(20000):undefined;
+    try{return await request("/prospects"+path,{method,cache:"no-store",...(signal?{signal}:{}),...(data===undefined?{}:{body:JSON.stringify(data)})});}
+    catch(error){if(signal?.aborted)throw new Error("Interessentenabfrage: API antwortet nicht rechtzeitig (20 Sekunden).");throw error;}
+  },
+  suppliers:(path="",method="GET",data)=>request("/suppliers"+path,{method,cache:"no-store",...(data===undefined?{}:{body:JSON.stringify(data)})}),
   outlookContacts:(path="",method="GET",data)=>request("/outlook-contacts"+path,{method,cache:"no-store",...(data===undefined?{}:{body:JSON.stringify(data)})}),
   getLoginHistory:()=>request("/login-history",{cache:"no-store"}),
   getPresence:()=>request("/presence",{cache:"no-store"}),

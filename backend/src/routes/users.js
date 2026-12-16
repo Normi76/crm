@@ -9,6 +9,7 @@ const roles = [
   { id: "sales", name: "Vertrieb" },
   { id: "gf", name: "Geschäftsführung" },
   { id: "service", name: "Service" },
+  { id: "purchase", name: "Einkauf" },
   { id: "reader", name: "Leser" }
 ];
 

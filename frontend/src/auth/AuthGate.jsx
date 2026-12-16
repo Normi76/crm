@@ -22,19 +22,26 @@ import {
 
 import "./auth.css";
 
+function withDeadline(promise, ms, message) {
+  let timer;
+  return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})]).finally(()=>clearTimeout(timer));
+}
 let profileRequest = null;
 async function loadProfile() {
   if (profileRequest) return profileRequest;
   profileRequest = (async () => {
-    const token = await getAccessToken();
+    const token = await withDeadline(getAccessToken(),45000,"Microsoft-Token konnte nicht rechtzeitig abgerufen werden. Bitte Anmeldung erneuern.");
     for (let attempt = 0; attempt < 3; attempt++) {
-      let response;
+      let response, data;
+      const signal = AbortSignal.timeout(15000);
       try {
         response = await fetch('/api/auth/me', {
-          cache: 'no-store',
+          cache: 'no-store', signal,
           headers: { Authorization: `Bearer ${token}` }
         });
+        data = await response.json().catch(error=>{if(signal.aborted)throw error;return null;});
       } catch (error) {
+        if (signal.aborted) throw new Error("CRM-Profilabfrage: Backend antwortet nicht innerhalb von 15 Sekunden.");
         if (attempt === 2) throw error;
         await new Promise(resolve => setTimeout(resolve, 750 * (attempt + 1)));
         continue;
@@ -43,7 +50,6 @@ async function loadProfile() {
         await new Promise(resolve => setTimeout(resolve, 750 * (attempt + 1)));
         continue;
       }
-      const data = await response.json().catch(() => null);
       if (!response.ok || !data) throw new Error(data?.error || `CRM-Anmeldung: HTTP ${response.status}`);
       return data;
     }
@@ -64,7 +70,7 @@ export default function AuthGate({ children }) {
 
     async function initialize() {
       try {
-        const activeAccount = await authReady;
+        const activeAccount = await withDeadline(authReady,45000,"Microsoft-Anmeldung antwortet nicht rechtzeitig. CRM in einem neuen privaten Browserfenster öffnen.");
 
         if (cancelled) return;
 

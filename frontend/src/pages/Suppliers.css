@@ -1,0 +1,16 @@
+.supplier-page .supplier-back,.supplier-page .supplier-link{border:0;background:transparent;color:inherit;padding:0;cursor:pointer;text-align:left;font-family:inherit}
+.supplier-page .supplier-back{color:var(--primary)}
+.supplier-page .supplier-link{font-size:inherit;line-height:1.45}
+.supplier-page .supplier-link:hover,.supplier-page .supplier-back:hover{text-decoration:underline}
+.supplier-page .supplier-link svg{flex-shrink:0;color:var(--primary)}
+.supplier-page .supplier-open{border:0;color:var(--primary);cursor:pointer;align-items:center;justify-content:center}
+.supplier-page .business-tabs button{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.supplier-page .supplier-heading-badges{margin-left:auto}
+.supplier-page .supplier-count{font-size:inherit;font-weight:400}
+.supplier-page .supplier-detail-grid{align-items:start}
+.supplier-page .supplier-detail-grid>*{min-width:0;overflow-wrap:anywhere}
+.supplier-page .supplier-pagination{margin-top:20px;margin-bottom:0}
+.supplier-page .supplier-sync label{display:inline-flex;align-items:center;gap:6px}
+.supplier-page .contact-card h3{margin-top:0}
+.supplier-page .table-wrapper td{overflow-wrap:anywhere}
+@media(max-width:700px){.supplier-page .supplier-heading-badges{margin-left:0}.supplier-page .supplier-detail-grid{grid-template-columns:1fr!important}}

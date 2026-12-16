@@ -9,3 +9,9 @@
 .oc-state-suggested{color:var(--kh-hex-0f172a-f1f5f9,#0f172a);border-left:3px solid #d97706;padding-left:6px}.oc-state-confirmed{border-left:3px solid #0d9488;padding-left:6px}
 
 .oc-group-list{border:1px solid var(--border);border-radius:8px;overflow:hidden}.oc-group{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.6fr);gap:10px;align-items:start;padding:12px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.oc-group:last-child{border-bottom:0}.oc-group button[aria-pressed=true],.oc-qualification button[aria-pressed=true]{border-color:#0d9488;font-weight:600}.oc-qual-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0}.oc-qual-fields label{display:grid;gap:4px;min-width:0}.oc .oc-qual-fields input{min-width:0;width:100%;box-sizing:border-box}@media(max-width:700px){.oc-group{grid-template-columns:1fr}}
+
+/* CRM-Funktion: kompakt, gleiche Darstellung in Übersicht und Kundenakte. */
+.oc-position{flex-basis:100%;min-width:0;max-width:100%;margin-top:3px;white-space:normal;overflow-wrap:anywhere}
+.oc-position>small{color:var(--muted);font-size:11px}
+.oc .oc-position button:not(.primary-button){padding:3px 6px;font-size:12px;min-height:26px;white-space:normal}
+.oc .oc-position input:not([type=checkbox]){min-width:0;width:100%;box-sizing:border-box;padding:5px 7px;font-size:13px}

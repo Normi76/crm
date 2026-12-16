@@ -11,7 +11,7 @@ import { useAuth } from "../auth/AuthContext";
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Star,
-  Building2,
+  Building2, Truck,
   TrendingUp,
   Users,
   Handshake,
@@ -28,7 +28,10 @@ import {
 const navigation = [
   { name: "Dashboard", path: "/", icon: LayoutDashboard },
   { name: "Mein Arbeitsplatz", path: "/workplace", icon: Star },
+  { name: "Interessenten", path: "/prospects", icon: Users },
   { name: "Kunden", path: "/customers", icon: Building2 },
+  { name: "Lieferanten", path: "/suppliers", icon: Truck },
+  { name: "Einkaufscockpit", path: "/purchase", icon: ChartNoAxesColumn },
   { name: "Kundenentwicklung", path: "/customer-development", icon: TrendingUp },
   { name: "Kontakte", path: "/contacts", icon: Users },
   { name: "Outlook-Geschäftskontakte", path: "/outlook-contacts", icon: Users },
@@ -67,6 +70,8 @@ export default function Sidebar({onNavigate,closeRef,onClose}) {
 
       <nav>
         {navigation.filter(item => {
+          if (["/suppliers","/purchase"].includes(item.path)) return modules.suppliers === true && ["admin","gf","purchase"].includes(user.role);
+          if (item.path === "/prospects") return modules.outlook_contacts === true && ["admin","sales","gf"].includes(user.role);
           if (item.path === "/outlook-contacts") return modules.outlook_contacts === true;
           if (item.path === "/offer-followups") return modules.offer_followups === true && ["admin","sales","gf"].includes(user.role);
           if (item.path === "/campaigns") return modules.sales_campaigns === true && ["admin","sales","gf"].includes(user.role);

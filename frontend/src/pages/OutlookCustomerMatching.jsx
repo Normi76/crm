@@ -1,3 +1,4 @@
+import LinkedOutlookContacts from '../components/LinkedOutlookContacts';
 import {useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {api} from '../services/api';
@@ -12,9 +13,16 @@ const text=v=>String(v??'').trim();
 const dial=v=>{let s=text(v);if(!/^[+\d\s()./\-]+$/.test(s))return '';s=s.replace(/^((?:\+|00)49)\s*\(0\)/,'$1').replace(/[^\d+]/g,'');if(s.startsWith('00'))s='+'+s.slice(2);else if(s.startsWith('0'))s='+49'+s.slice(1);return /^\+[1-9]\d{5,14}$/.test(s)?s:'';};
 export function PhoneLink({value}){const target=dial(value);return target?<a href={'tel:'+target}>{value}</a>:<span>{value}</span>;}
 export function EmailLink({value}){return /^[^\s@?&#%]+@[^\s@?&#%]+$/.test(text(value))?<a href={'mailto:'+text(value)}>{value}</a>:<span>{value}</span>;}
+function OutlookPosition({row}){
+ const original=row.data?.jobTitle??null;
+ const [override,S]=useState(row.crm_position??null);
+ useEffect(()=>{S(row.crm_position??null)},[row.graph_id,row.crm_position]);
+ const contact={graph_id:row.graph_id,crm_position:override,outlook_position:original,position:override??original};
+ return <div className="oc-position"><small>Funktion</small><ContactPosition source="outlook" contact={contact} onSaved={result=>S(result.crm_position??null)}/></div>;
+}
 export function OutlookIdentity({row}){
  const d=row.data||{},full=[d.givenName,d.surname].map(text).filter(Boolean).join(' '),display=text(row.display_name),company=text(row.company),norm=v=>v.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),personal=full||((display&&norm(display)&&!display.includes('@')&&norm(display)!==norm(company))?display:'');
- return <div className="oc-identity"><strong>{personal||company||'Allgemeiner Firmenkontakt'}</strong><span className="oc-source">Outlook</span>{!personal&&<small className="muted">Allgemeiner Firmenkontakt · kein Personenname</small>}{personal&&company&&<small>{company}</small>}{[d.jobTitle,d.department].some(Boolean)&&<small>{[d.jobTitle,d.department].filter(Boolean).join(' · ')}</small>}</div>;
+ return <div className="oc-identity"><strong>{personal||company||'Allgemeiner Firmenkontakt'}</strong><span className="oc-source">Outlook</span>{!personal&&<small className="muted">Allgemeiner Firmenkontakt · kein Personenname</small>}{personal&&company&&<small>{company}</small>}{d.department&&<small>{d.department}</small>}<OutlookPosition key={row.graph_id} row={row}/></div>;
 }
 export function ContactLinks({data={}}){const d=data||{},emails=[...new Set((d.emailAddresses||[]).map(e=>text(e.address)).filter(Boolean))],phones=[...new Set([...(d.businessPhones||[]),d.mobilePhone,...(d.homePhones||[])].map(text).filter(Boolean))];return <div className="oc-links">{emails.map(v=><div key={v}><EmailLink value={v}/></div>)}{phones.map(v=><div key={v}><PhoneLink value={v}/></div>)}{!emails.length&&!phones.length&&<span className="muted">Keine Kontaktdaten</span>}</div>}
 export function MatchingSettings({enabled}){
@@ -34,6 +42,7 @@ export function UnifiedContacts({id,contacts=[],enabled,source,onSaved}){
  return <section className="card oc oc-unified"><h2>Ansprechpartner</h2>{enabled&&<div className="oc-actions"><label>Datenquelle <select value={effective} onChange={e=>F(e.target.value)}><option value="all">Alle Kontakte</option><option value="erp">{source==='easytec'?'EasyTec':'CRM'}</option><option value="confirmed">Outlook · bestätigt</option><option value="suggested">Outlook · Vorschläge</option></select></label></div>}
  {erp&&contacts.map(c=><div className="contact-card oc-customer-row" key={'crm-'+c.id}><div className="oc-identity"><strong>{c.name||'Ansprechpartner'}</strong><span className="oc-source">{source==='easytec'?'EasyTec':'CRM'}</span></div>{c.easytec_inactive_at&&<p style={{color:'#dc2626',fontWeight:600}}>Inaktiv – nicht mehr in EasyTec vorhanden (seit {new Date(c.easytec_inactive_at).toLocaleDateString('de-DE')})</p>}<ContactPosition contact={c} onSaved={result=>onSaved(c,result)}/>{c.department&&<p>{c.department}</p>}{c.mobile&&<p>Mobil: <PhoneLink value={c.mobile}/></p>}{c.phoneDisplay&&<p>{c.phoneDial?<a href={'tel:'+c.phoneDial}>{c.phoneDisplay}</a>:c.phoneDisplay}</p>}{c.email&&<EmailLink value={c.email}/>}</div>)}
  {erp&&!contacts.length&&<p className="muted">Keine {source==='easytec'?'EasyTec-':'CRM-'}Ansprechpartner vorhanden.</p>}{outlook&&<CustomerOutlookRows key={effective} id={id} state={effective==='all'?'all':effective}/>}
+ {enabled&&(effective==='all'||effective==='confirmed')&&<LinkedOutlookContacts kind="customer" partnerKey={String(id)}/>}
  {enabled&&<p className="muted">Vorschläge sind noch nicht zugeordnet. Mögliche Dubletten werden nur gekennzeichnet; Stammdaten bleiben unverändert.</p>}</section>;
 }
-export function CustomerOutlookContacts({id}){return <section className="card oc"><h2>Outlook-Kontakte</h2><p className="muted">Bestätigte Zuordnungen und offene Vorschläge. Dieselben Daten erscheinen unter Stammdaten / Ansprechpartner.</p><CustomerOutlookRows id={id}/></section>}
+export function CustomerOutlookContacts({id}){return <section className="card oc"><h2>Outlook-Kontakte</h2><p className="muted">Bestätigte Zuordnungen und offene Vorschläge. Dieselben Daten erscheinen unter Stammdaten / Ansprechpartner.</p><CustomerOutlookRows id={id}/><LinkedOutlookContacts kind="customer" partnerKey={String(id)}/></section>}

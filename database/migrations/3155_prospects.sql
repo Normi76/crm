@@ -1,0 +1,12 @@
+BEGIN;
+SET LOCAL lock_timeout='5s';
+CREATE TABLE IF NOT EXISTS public.prospect_contact_links(prospect_number text NOT NULL REFERENCES public.easytec_prospects(prospect_number),graph_id text NOT NULL,PRIMARY KEY(prospect_number,graph_id));
+CREATE TABLE IF NOT EXISTS public.prospect_activities(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,prospect_number text NOT NULL REFERENCES public.easytec_prospects(prospect_number),kind text NOT NULL CHECK(kind IN ('note','phone','email','meeting','followup')),body text NOT NULL,created_by bigint,created_at timestamptz NOT NULL DEFAULT now(),due_date date,completed boolean NOT NULL DEFAULT false,completed_at timestamptz);
+CREATE INDEX IF NOT EXISTS prospect_activities_number_idx ON public.prospect_activities(prospect_number,id DESC);
+CREATE TABLE IF NOT EXISTS public.prospect_schedule(id int PRIMARY KEY CHECK(id=1),enabled boolean NOT NULL DEFAULT false,interval_minutes int NOT NULL DEFAULT 60 CHECK(interval_minutes BETWEEN 15 AND 1440),next_run timestamptz NOT NULL DEFAULT now(),last_run timestamptz,last_status text);
+INSERT INTO public.prospect_schedule(id) VALUES(1) ON CONFLICT DO NOTHING;
+GRANT SELECT,INSERT,DELETE ON public.prospect_contact_links TO khcrm_app;
+GRANT SELECT,INSERT,UPDATE ON public.prospect_activities TO khcrm_app;
+GRANT USAGE,SELECT ON SEQUENCE public.prospect_activities_id_seq TO khcrm_app;
+GRANT SELECT,UPDATE ON public.prospect_schedule TO khcrm_app;
+COMMIT;

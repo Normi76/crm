@@ -1,3 +1,7 @@
+import suppliersRouter from "./routes/suppliers.js";
+import {startSupplierScheduler,stopSupplierScheduler} from "./services/supplierSync.js";
+import prospectsRouter from "./routes/prospects.js";
+import {startProspectScheduler,stopProspectScheduler} from "./services/prospectSync.js";
 import outlookContactsRouter from "./routes/outlookContacts.js";
 import {startOutlookScheduler,stopOutlookScheduler} from "./services/outlookContactsSync.js";
 import followupsRouter from "./routes/offerFollowups.js";
@@ -91,6 +95,8 @@ app.get("/api/auth/me", (req, res) => {
 
 app.use("/api", requireActive);
 app.use("/api/outlook-contacts", outlookContactsRouter);
+app.use("/api/prospects", prospectsRouter);
+app.use("/api/suppliers", requireRole("admin","gf","purchase"), requireModule("suppliers"), suppliersRouter);
 // Persistent CRM presence. A new presence period starts after 2 minutes without heartbeat.
 app.post('/api/presence', async (req,res,next) => {
   const client=await pool.connect();
@@ -179,7 +185,11 @@ const server = app.listen(
 
 startScheduler();
 startOutlookScheduler();
+startSupplierScheduler();
+startProspectScheduler();
 async function shutdown() {
+  await stopProspectScheduler();
+  await stopSupplierScheduler();
   await stopOutlookScheduler();
   await stopScheduler();
   server.close(async () => {

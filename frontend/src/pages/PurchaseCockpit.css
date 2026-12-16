@@ -1,0 +1,12 @@
+.purchase-statistics{display:grid;gap:16px;min-width:0}
+.purchase-statistics .purchase-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.purchase-kpis .card{display:flex;flex-direction:column;gap:8px;margin:0}
+.purchase-kpis strong{font-size:clamp(19px,2vw,27px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.purchase-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}
+.purchase-toolbar label{display:flex;align-items:center;gap:7px}
+.purchase-toolbar select,.purchase-toolbar input:not([type=checkbox]){max-width:100%;min-width:0}
+.purchase-num{text-align:right!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.purchase-editor{border:1px solid var(--primary,#0d9488);border-radius:8px;padding:14px;margin:12px 0}
+.purchase-chart{min-width:0;width:100%;margin:12px 0}
+.purchase-chart .recharts-cartesian-axis-tick-value{fill:currentColor}
+.purchase-chart .recharts-default-tooltip{color:#17212b;background:#fff!important}

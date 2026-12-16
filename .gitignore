@@ -91,3 +91,27 @@ Thumbs.db
 !/docker-compose.yml
 !/docker-compose.override.yml
 !/.env.example
+
+# Lokale Zugangsdaten
+.env
+.env.*
+!.env.example
+
+# Abhängigkeiten und Build-Dateien
+node_modules/
+dist/
+build/
+
+# Updates und Sicherungen
+update-*.sh
+*.tar.gz
+*.sql.gz
+*.zip
+*.log
+backups/
+
+# Zertifikate und Schlüssel
+*.pem
+*.key
+*.pfx
+*.p12

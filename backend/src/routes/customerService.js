@@ -43,7 +43,7 @@ function handler(action){return async(req,res)=>{
  finally{if(connection)await connection.close().catch(()=>{});}
 };}
 export function registerCustomerService(router){
- const roles=requireRole('admin','sales','gf','service','reader','user');
+ const roles=requireRole('admin','sales','gf','service','reader','user','purchase');
  router.get('/:id/service',roles,validateId,handler(async(req,res,r)=>{
  const page=Number(req.query.page??1),year=Number(req.query.year??0),kind=String(req.query.kind??''),search=String(req.query.search??'').trim().slice(0,100);
  if(!Number.isInteger(page)||page<1||page>10000||!Number.isInteger(year)||(year!==0&&(year<1900||year>2100))||!['','RG','RAP','LS','ANG','AUF','GUT','BBS','STO','ZA','BV','GAR'].includes(kind))return res.status(400).json({error:'Ungültiger Filter'});
