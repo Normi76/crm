@@ -1,8 +1,8 @@
+import {exportExcel,exportWorkbook,excelDate,excelNumber,styleSheet} from '../services/excelExport';
 import {pdfHeader,pdfFooter,companyLogo} from "../services/companyBrand";
 import {jsPDF} from 'jspdf';
 const date=v=>v?new Date(v).toLocaleDateString('de-DE',{timeZone:'UTC'}):'';
 const money=v=>v==null?'':Number(v).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
-const csvCell=v=>{let s=String(v??'');if(/^[\s]*[=+@-]/.test(s)&&!/^[-+]?\d+(,\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
 const labels=['Angebotsnummer','Kunde','Bezeichnung','Angebotsdatum','Verantwortlichen-ID','Wert (Belegwährung)','Alter (Tage)','Status','Beauftragungsdatum'];
 export async function exportOffers({api,id,filters,format,progress}){
  const customer=await api.getCustomer(id), rows=[];let total=null;
@@ -18,11 +18,7 @@ export async function exportOffers({api,id,filters,format,progress}){
  if(rows.length!==total)throw Error('Datenbestand geändert. Bitte erneut starten.');
  const relevant=rows.filter(r=>r.versionRelevant!==0), sum=relevant.reduce((n,r)=>n+Number(r.amount??0),0), name=String(customer.name??customer.number??id), filename='Angebote-'+String(customer.number??id).replace(/[^\w.-]/g,'_')+'-'+new Date().toISOString().slice(0,10);
  const values=r=>[r.number,name,r.project,date(r.date),r.owner,money(r.amount),r.ageDays,(({base:'Original',revision:'Revision',addition:'Nachtrag',separate:'Teilangebot',exclude:'Ausgeschlossen',review:'Prüfen'})[r.offerCategory]||'')+' / '+(r.versionRelevant===0?'Nicht berücksichtigt / ':r.commissionedCount>1?'Mehrfach beauftragt / ':'')+(r.commissionedDate?'Beauftragt':'Nicht beauftragt'),date(r.commissionedDate)];
- if(format==='csv'){
-  const lines=[labels,...rows.map(values),[],['Anzahl angezeigt',rows.length],['Anzahl berechnet',relevant.length],['Gesamtwert (Belegwährung)',money(sum)]];
-  const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a');a.href=url;a.download=filename+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;
- }
+ if(format==='xlsx'){await exportWorkbook(filename,[{name:'Angebote',rows:[labels,...rows.map(r=>{const v=values(r);v[0]=String(r.number??'');v[3]=excelDate(r.date);v[4]=String(r.owner??'');v[5]=excelNumber(r.amount);v[6]=excelNumber(r.ageDays);v[8]=excelDate(r.commissionedDate);return v;})],money:[6],dates:[4,9],integers:[7]},{name:'Zusammenfassung',rows:[['Kennzahl','Wert'],['Anzahl angezeigt',rows.length],['Anzahl berechnet',relevant.length],['Gesamtwert (Belegwährung)',sum]],filter:false}]);return;}
  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}), widths=[28,74,24,28,30,17,37,35], heads=['Nummer','Bezeichnung','Datum','Verantwortlich','Wert','Tage','Status','Beauftragt am'];let y=0;
  function header(){doc.setTextColor(0);doc.setFontSize(15);pdfHeader(doc,'KH-CRM');doc.setFontSize(15);doc.text('Angebotsnachverfolgung',10,25);doc.setFontSize(9);doc.text(doc.splitTextToSize(name+' | '+rows.length+' angezeigt / '+relevant.length+' berechnet | Bereinigter Wert: '+money(sum)+' (Belegwährung)',277),10,32);doc.text('Nicht beauftragt bedeutet nicht zwingend offen. Stand: '+date(new Date()),10,43);let x=10;doc.setFillColor(225,235,235);doc.rect(10,48,273,9,'F');heads.forEach((v,i)=>{doc.text(v,x+1,54);x+=widths[i];});y=57;}
  header();doc.setFontSize(8);

@@ -1,3 +1,4 @@
+import {exportExcel,exportWorkbook,excelDate,excelNumber,styleSheet} from '../services/excelExport';
 import BrandSettings from "./BrandSettings";
 import ModuleSettings from "./ModuleSettings";
 import OfferSettings from "./OfferSettings";
@@ -42,7 +43,7 @@ function AdminSettings() {
     const sheet=wb.addWorksheet('Benutzer');sheet.addRow(['Benutzer','E-Mail','Letzte CRM-Sitzung','Letzte Rückmeldung','Sitzungen gesamt']);
     users.forEach(u=>{const p=stats.find(x=>String(x.id)===String(u.id));sheet.addRow([u.display_name,u.email,fmt(p?.last_login),fmt(p?.seen),Number(p?.login_count||0)])});
     const h=wb.addWorksheet('Historie 90 Tage');h.addRow(['Benutzer','E-Mail','Sitzungsbeginn']);history.forEach(r=>h.addRow([r.display_name,r.email,fmt(r.login_at)]));
-    for(const ws of [sheet,h]){ws.getRow(1).font={bold:true};ws.columns.forEach(c=>c.width=32);ws.views=[{state:'frozen',ySplit:1}]}
+    for(const ws of [sheet,h])styleSheet(ws);
     const url=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=url;a.download='KH-CRM-Anmeldestatistik.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){setError(e.message)}}
 
