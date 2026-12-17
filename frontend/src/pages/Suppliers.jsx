@@ -1,7 +1,7 @@
 import LinkedOutlookContacts from '../components/LinkedOutlookContacts';
 import {PurchaseStatistics} from './PurchaseCockpit';
 import {useEffect,useState,useMemo,useCallback} from 'react';
-import {Link} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,ArrowRight,Building2,MapPin,Phone,Mail,Search,Settings2} from 'lucide-react';
 import {api} from '../services/api';
 import {useAuth} from '../auth/AuthContext';
@@ -52,7 +52,9 @@ function SupplierRecord({detail,selectedRow,onBack,error}){
 }
 export default function Suppliers(){const {user}=useAuth(),{modules,ready}=useModules();if(!ready)return <p>Module werden geladen …</p>;if(!modules.suppliers||!['admin','gf','purchase'].includes(user.role))return <p>Lieferantenmodul deaktiviert oder Zugriff nicht erlaubt.</p>;return <SupplierPage admin={user.role==='admin'}/>;}
 function SupplierPage({admin}){
- const [rows,R]=useState([]),[status,S]=useState(null),[unmatched,U]=useState([]),[tab,T]=useState('list'),[query,Q]=useState(''),[filter,F]=useState('all'),[page,P]=useState(1),[detail,D]=useState(null),[selected,Sel]=useState(''),[error,E]=useState(''),[detailError,DE]=useState(''),[busy,B]=useState(false),[loading,L]=useState(true),[automatic,A]=useState(false),[interval,I]=useState(60);
+ const [params,setParams]=useSearchParams();
+ const [rows,R]=useState([]),[status,S]=useState(null),[unmatched,U]=useState([]),[tab,T]=useState('list'),[query,Q]=useState(''),[filter,F]=useState('all'),[page,P]=useState(1),[detail,D]=useState(null),[selected,Sel]=useState(params.get('number')||''),[error,E]=useState(''),[detailError,DE]=useState(''),[busy,B]=useState(false),[loading,L]=useState(true),[automatic,A]=useState(false),[interval,I]=useState(60);
+ useEffect(()=>{Sel(params.get('number')||'');},[params]);
  const refresh=useCallback(async()=>{const [r,s]=await Promise.all([api.suppliers(),api.suppliers('/status')]);R(r);S(s);return s;},[]);
  useEffect(()=>{let alive=true;refresh().then(s=>{if(alive){A(s.schedule.automatic);I(s.schedule.interval_minutes);}}).catch(e=>{if(alive)E(e.message)}).finally(()=>{if(alive)L(false)});return()=>{alive=false};},[refresh]);
  useEffect(()=>{const timer=setInterval(()=>refresh().catch(e=>E(e.message)),15000);return()=>clearInterval(timer)},[refresh]);
@@ -62,8 +64,8 @@ function SupplierPage({admin}){
  const pages=Math.max(1,Math.ceil(filtered.length/50)),current=Math.min(page,pages);
  async function action(fn){B(true);E('');try{await fn();await refresh()}catch(e){E(e.message)}finally{B(false)}}
  const running=status?.runs?.[0]?.status==='running';
- const open=number=>{D(null);DE('');Sel(number);};
- const back=()=>{Sel('');D(null);DE('');};
+ const open=number=>{D(null);DE('');Sel(number);setParams({number});};
+ const back=()=>{Sel('');D(null);DE('');setParams({});};
  if(selected)return <div className="supplier-page">{detailError&&<p role="alert" className="api-error">{detailError}</p>}<SupplierRecord key={selected} detail={detail?.supplier_number===selected?detail:null} selectedRow={rows.find(s=>s.supplier_number===selected)} onBack={back} error={detailError}/></div>;
  return <div className="supplier-page"><div className="page-heading"><h1>Lieferantenverwaltung</h1><p>Übersicht aller Lieferanten</p></div>
  {error&&<div className="settings-error" role="alert">{error}</div>}

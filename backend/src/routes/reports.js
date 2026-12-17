@@ -1,3 +1,4 @@
+import {invoiceType, invoiceAmount} from '../services/invoiceRevenue.js';
 import {offerSource} from '../services/offerCalculation.js';
 import {Router} from 'express';
 import pool from '../database/pool.js';
@@ -32,12 +33,12 @@ router.get('/',async(req,res)=>{
  connection=await openEasyTec();
  const r=connection.request().input('from',sql.VarChar(10),from).input('to',sql.VarChar(10),to).input('pf',sql.VarChar(10),prior(from)).input('pt',sql.VarChar(10),prior(to)).input('customer',sql.VarChar(50),customer?.customer_number??null);
  const filter=(col,date)=>`${scope} AND (@customer IS NULL OR ${col}=@customer) AND ${date}>=CONVERT(date,@from) AND ${date}<DATEADD(day,1,CONVERT(date,@to))`;
- const invoice=filter('kundennr','belegdatum');
+ const invoice=filter('kundennr','belegdatum')+' AND '+invoiceType;
  const offerTable=await offerSource(r,scope+" AND (@customer IS NULL OR adrenr=@customer)");
  const result=await r.query(`
- SELECT YEAR(belegdatum) AS year,MONTH(belegdatum) AS month,SUM(endwert_netto) AS amount, 'current' AS period FROM dbo.ETOffenePosten WHERE ${invoice} GROUP BY YEAR(belegdatum),MONTH(belegdatum)
- UNION ALL SELECT YEAR(belegdatum),MONTH(belegdatum),SUM(endwert_netto),'prior' FROM dbo.ETOffenePosten WHERE ${scope} AND (@customer IS NULL OR kundennr=@customer) AND belegdatum>=CONVERT(date,@pf) AND belegdatum<DATEADD(day,1,CONVERT(date,@pt)) GROUP BY YEAR(belegdatum),MONTH(belegdatum);
- SELECT TOP (50) LTRIM(RTRIM(kundennr)) AS number,SUM(endwert_netto) AS amount FROM dbo.ETOffenePosten WHERE ${invoice} AND NULLIF(LTRIM(RTRIM(kundennr)),'') IS NOT NULL GROUP BY LTRIM(RTRIM(kundennr)) ORDER BY SUM(endwert_netto) DESC,number;
+ SELECT YEAR(belegdatum) AS year,MONTH(belegdatum) AS month,SUM(${invoiceAmount}) AS amount, 'current' AS period FROM dbo.ETOffenePosten WHERE ${invoice} GROUP BY YEAR(belegdatum),MONTH(belegdatum)
+ UNION ALL SELECT YEAR(belegdatum),MONTH(belegdatum),SUM(${invoiceAmount}),'prior' FROM dbo.ETOffenePosten WHERE ${scope} AND ${invoiceType} AND (@customer IS NULL OR kundennr=@customer) AND belegdatum>=CONVERT(date,@pf) AND belegdatum<DATEADD(day,1,CONVERT(date,@pt)) GROUP BY YEAR(belegdatum),MONTH(belegdatum);
+ SELECT TOP (50) LTRIM(RTRIM(kundennr)) AS number,SUM(${invoiceAmount}) AS amount FROM dbo.ETOffenePosten WHERE ${invoice} AND NULLIF(LTRIM(RTRIM(kundennr)),'') IS NOT NULL GROUP BY LTRIM(RTRIM(kundennr)) ORDER BY SUM(${invoiceAmount}) DESC,number;
  SELECT COUNT(*) AS count,SUM(wert) AS amount FROM ${offerTable} WHERE relevant=1 AND ${filter('adrenr','erfdatum')};
  SELECT COUNT(*) AS count,SUM(wert) AS amount FROM dbo.ETAufProjekt WHERE ${filter('adrenr','erfdatum')} AND StornoDatum IS NULL;
  SELECT belegart AS type,COUNT(DISTINCT beleg) AS count FROM dbo.ETkdienst_kopf WHERE ${filter('kunde','belegdatum')} AND (beleg_geloescht IS NULL OR beleg_geloescht=0) AND NULLIF(LTRIM(RTRIM(beleg)),'') IS NOT NULL GROUP BY belegart;

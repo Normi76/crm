@@ -1,125 +1,44 @@
-import ContactPosition from "../components/ContactPosition";
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Search } from "lucide-react";
-
-import { api } from "../services/api";
-import useApi from "../hooks/useApi";
-
-export default function Contacts() {
-  const [search, setSearch] = useState("");
-
-  const {
-    data,
-    loading,
-    error
-  } = useApi(api.getContacts);
-
-  const [updates,setUpdates]=useState({});
-  const contacts = (data || []).map(c=>({...c,...updates[c.id]})).filter(
-    (contact) =>
-      Object.values(contact)
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()) || (/^[+\d\s()./-]+$/.test(search) && search.replace(/\D/g, "").length >= 3 && [contact.phoneDisplay,contact.phoneDial,contact.mobile].some(p=>String(p||"").replace(/\D/g, "").includes(search.replace(/\D/g, ""))))
-  );
-
-  return (
-    <>
-      <div className="page-heading">
-        <h1>Kontakte</h1>
-        <p>Alle Ansprechpartner unserer Kunden</p>
-      </div>
-
-      <section className="card">
-        <div className="toolbar">
-          <div className="search-field">
-            <Search size={19} />
-
-            <input
-              placeholder="Ansprechpartner suchen ..."
-              value={search}
-              onChange={(event) =>
-                setSearch(event.target.value)
-              }
-            />
-          </div>
-
-          <span className="muted">
-            {contacts.length} Kontakte
-          </span>
-        </div>
-
-        {loading && (
-          <p className="muted">
-            Kontakte werden geladen ...
-          </p>
-        )}
-
-        {error && (
-          <p role="alert" className="api-error">
-            {error}
-          </p>
-        )}
-
-        <div className="table-wrapper mobile-cards mobile-contacts">
-          <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Firma</th>
-                <th>Funktion</th>
-                <th>Telefon</th>
-                <th>E-Mail</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {contacts.map((contact) => (
-                <tr key={contact.id}>
-                  <td>{contact.name}{contact.easytec_inactive_at && <div style={{color:"#dc2626"}}>Inaktiv seit {new Date(contact.easytec_inactive_at).toLocaleDateString("de-DE")}</div>}</td>
-
-                  <td>
-                    <Link
-                      to={`/customers/${contact.customerId}`}
-                    >
-                      {contact.customer}
-                    </Link>
-                  </td>
-
-                  <td><ContactPosition contact={contact} onSaved={result=>setUpdates(prev=>({...prev,[contact.id]:result}))}/></td>
-
-                  <td>
-                    {contact.phoneDial ? (
-                      <a href={`tel:${contact.phoneDial}`}>
-                        {contact.phoneDisplay}
-                      </a>
-                    ) : contact.phoneDisplay || "–"}
-                  </td>
-
-                  <td>
-                    {contact.email ? (
-                      <a href={`mailto:${contact.email}`}>
-                        {contact.email}
-                      </a>
-                    ) : "–"}
-                  </td>
-                </tr>
-              ))}
-
-              {!loading &&
-                !error &&
-                contacts.length === 0 && (
-                  <tr>
-                    <td colSpan={5}>
-                      Keine Kontakte gefunden.
-                    </td>
-                  </tr>
-                )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
-  );
+import {createPortal} from 'react-dom';
+import {useCallback,useMemo,useState,useEffect,useRef} from 'react';
+import {Link} from 'react-router-dom';
+import {Search,Building2,UserRound,RefreshCw,ChevronRight,X as CloseIcon,ChevronLeft} from 'lucide-react';
+import {useAuth} from '../auth/AuthContext';
+import './Contacts.css';
+import {api} from '../services/api';
+import useApi from '../hooks/useApi';
+import ContactPosition from '../components/ContactPosition';
+import {ContactStatus,InactiveLabel,InactiveActions,matchesStatus} from '../components/InactiveContact';
+const labels={easytec:'EasyTec',outlook:'Outlook',crm:'CRM'};
+const norm=v=>String(v??'').normalize('NFKC').toLocaleLowerCase('de-DE');
+const digits=v=>String(v??'').replace(/\D/g,'').replace(/^(0049|49|0)/,'');
+const phoneHref=v=>{let s=String(v??'').trim();if(!/^[+\d\s()./-]+$/.test(s))return '';s=s.replace(/^((?:\+|00)49)\s*\(0\)/,'$1').replace(/[^\d+]/g,'');if(s.startsWith('00'))s='+'+s.slice(2);else if(s.startsWith('0'))s='+49'+s.slice(1);return /^\+[1-9]\d{5,14}$/.test(s)?s:'';};
+function Phone({value}){const dial=phoneHref(value);return dial?<a href={'tel:'+dial}>{value}</a>:value;}
+const display=r=>r.name?.trim()||r.company?.trim()||'Unbenannter Kontakt';
+function saved(key){try{return JSON.parse(sessionStorage.getItem(key)||'{}')||{}}catch{return {}}}
+function Links({r}){return r.links.length?r.links.map(l=><Link key={l.kind+':'+l.key} to={l.kind==='customer'?'/customers/'+encodeURIComponent(l.key):'/suppliers?'+new URLSearchParams({number:l.key})}>{l.kind==='customer'?'Kunde':'Lieferant'}: {l.name} ({l.number})</Link>):<span className="cd-muted">Nicht zugeordnet</span>}
+function Channels({r}){return <div className="cd-channels">{r.phones.map(p=><div key={p}><Phone value={p}/></div>)}{r.emails.map(e=><a key={e} href={'mailto:'+encodeURIComponent(e).replace(/%40/g,'@')}>{e}</a>)}{!r.phones.length&&!r.emails.length&&<span className="cd-muted">–</span>}</div>}
+function Status({r}){return <span className={'cd-pill '+(r.inactive_at?'cd-inactive':'cd-active')}>{r.inactive_at?'Inaktiv':'Aktiv'}</span>}
+export default function Contacts(){
+ const {user}=useAuth();const storageKey='kh-contact-directory:'+String(user.id);const initial=useRef(saved(storageKey)).current;const dialog=useRef(null),restored=useRef(false);const [selected,Select]=useState(null);
+ const [search,Q]=useState(initial.search||''),[source,S]=useState(initial.source||'all'),[status,T]=useState(initial.status||'active'),[assignment,A]=useState(initial.assignment||'all'),[sort,O]=useState(initial.sort||'name'),[desc,D]=useState(!!initial.desc),[page,P]=useState(Math.max(1,Number(initial.page)||1)),[rev,R]=useState(0),[updates,U]=useState({}),[removed,X]=useState([]);
+ const loader=useCallback(signal=>api.getContactDirectory(signal),[rev]);const {data,loading,error}=useApi(loader);
+ const reset=fn=>v=>{fn(v);P(1);};
+ const rows=useMemo(()=>{const q=norm(search.trim()),n=digits(q),isPhone=/^[+\d\s()./-]+$/.test(q)&&n.length>=3;return (data?.items||[]).filter(r=>!removed.includes(r.key)).map(r=>({...r,...updates[r.key]})).filter(r=>matchesStatus(r.inactive_at,status)&&(source==='all'||r.source===source)&&(assignment==='all'||assignment==='unassigned'&&!r.links.length||assignment==='duplicate'&&r.possibleDuplicate||r.links.some(l=>l.kind===assignment))&&(!q||norm([r.name,r.company,r.position,r.department,...r.emails,...r.phones,...r.links.flatMap(l=>[l.name,l.number])].join(' ')).includes(q)||isPhone&&r.phones.some(p=>digits(p).includes(n)))).sort((a,b)=>{const val=r=>sort==='status'?(r.inactive_at?'Inaktiv':'Aktiv'):sort==='source'?labels[r.source]:sort==='name'?display(r):r[sort];return (desc?-1:1)*String(val(a)||'').localeCompare(String(val(b)||''),'de',{numeric:true})||a.key.localeCompare(b.key);});},[data,search,source,status,assignment,sort,desc,updates,removed]);
+ const pages=Math.max(1,Math.ceil(rows.length/50)),current=Math.min(page,pages);
+ function reload(){U({});X([]);P(1);R(v=>v+1);}
+ function order(field){if(sort===field)D(v=>!v);else{O(field);D(false);}P(1);}
+ const detail=rows.find(r=>r.key===selected);
+ useEffect(()=>{if(!data)return; if(source==='outlook'&&!data.outlookEnabled)S('all');if(assignment==='supplier'&&!data.supplierAllowed)A('all');},[data,source,assignment]);
+ useEffect(()=>{if(!data||restored.current)return;restored.current=true;const frame=requestAnimationFrame(()=>window.scrollTo(0,Number(initial.scrollY)||0));return()=>cancelAnimationFrame(frame);},[data,initial]);
+ useEffect(()=>{if(!data)return;const store=()=>{try{sessionStorage.setItem(storageKey,JSON.stringify({search,source,status,assignment,sort,desc,page:current,scrollY:window.scrollY}));}catch{}};store();window.addEventListener('scroll',store,{passive:true});return()=>window.removeEventListener('scroll',store);},[data,storageKey,search,source,status,assignment,sort,desc,current]);
+ useEffect(()=>{if(!detail)return;const d=dialog.current;if(d&&!d.open)d.showModal();},[detail?.key]);
+ return <div className="cd"><div className="page-heading"><h1>Kontakte</h1><p>Zentrale Ansprechpartner aus EasyTec, Outlook und KH-CRM</p></div><section className="card cd-card">
+ <div className="cd-top"><div><h2>Kontaktverzeichnis</h2><span className="cd-count">{rows.length.toLocaleString('de-DE')} Kontakte</span></div><button className="cd-button" onClick={reload}><RefreshCw size={16}/> Aktualisieren</button></div>
+ <div className="cd-filters"><label className="cd-search">Suche<div><Search size={18}/><input aria-label="Kontakte suchen" placeholder="Name, Firma, Telefon, E-Mail …" value={search} onChange={e=>reset(Q)(e.target.value)}/></div></label><label>Quelle<select value={source} onChange={e=>reset(S)(e.target.value)}><option value="all">Alle</option><option value="easytec">EasyTec</option>{data?.outlookEnabled&&<option value="outlook">Outlook</option>}<option value="crm">CRM</option></select></label><ContactStatus value={status} onChange={reset(T)}/><label>Zuordnung<select value={assignment} onChange={e=>reset(A)(e.target.value)}><option value="all">Alle</option><option value="customer">Kunden</option>{data?.supplierAllowed&&<option value="supplier">Lieferanten</option>}<option value="unassigned">Ohne sichtbare Zuordnung</option><option value="duplicate">Mögliche Dubletten</option></select></label></div>
+ <p className="cd-muted cd-note">Dubletten werden nur markiert. Lieferantenkontakte und Outlook gemäß Berechtigungen und Modulstatus.</p>{loading&&<p>Kontakte werden geladen …</p>}{error&&<p className="api-error" role="alert">{error}</p>}
+ {!error&&<div className="cd-list"><div className="cd-sort"><span>Sortieren:</span>{[['name','Kontakt'],['company','Firma'],['source','Quelle'],['status','Status']].map(([k,l])=><button className="cd-button" aria-pressed={sort===k} key={k} onClick={()=>order(k)}>{l}{sort===k?(desc?' ↓':' ↑'):''}</button>)}</div>
+ {rows.slice((current-1)*50,current*50).map(r=><article className="cd-row" key={r.key}><button className="cd-identity" onClick={()=>Select(r.key)}><span className="cd-avatar">{r.name?.trim()?<UserRound size={20}/>:<Building2 size={20}/>}</span><span className="cd-name"><strong>{display(r)}</strong><small>{r.name?.trim()&&r.company? r.company : 'Firmenkontakt'}</small>{r.position&&<small>{r.position}</small>}{r.possibleDuplicate&&<small className="cd-warning">Mögliche Dublette</small>}</span></button><div className="cd-links"><Links r={r}/></div><div className="cd-meta"><span className={'cd-pill cd-source-'+r.source}>{labels[r.source]}</span><Status r={r}/></div><Channels r={r}/><button className="cd-button cd-open" aria-label={'Details: '+display(r)} onClick={()=>Select(r.key)}><ChevronRight size={19}/></button></article>)}
+ {!loading&&!rows.length&&<p className="cd-empty">Keine Kontakte gefunden.</p>}</div>}
+ <div className="cd-footer"><span className="cd-muted">{rows.length?((current-1)*50+1):0}–{Math.min(current*50,rows.length)} von {rows.length.toLocaleString('de-DE')}</span><div><button className="cd-button" disabled={current<=1} onClick={()=>P(current-1)}><ChevronLeft size={16}/> Zurück</button><span>Seite {current} / {pages}</span><button className="cd-button" disabled={current>=pages} onClick={()=>P(current+1)}>Weiter <ChevronRight size={16}/></button></div></div></section>
+ {detail&&createPortal(<dialog ref={dialog} className="cd-dialog" aria-labelledby="cd-detail-title" onCancel={e=>{e.preventDefault();Select(null)}} onClose={()=>Select(null)} onClick={e=>{if(e.target===dialog.current)Select(null)}}>{detail&&<div className="cd-panel" key={detail.key}><header><div><span className="cd-muted">Kontaktdetails</span><h2 id="cd-detail-title">{display(detail)}</h2></div><button className="cd-button" aria-label="Schließen" onClick={()=>Select(null)}><CloseIcon size={20}/></button></header><div className="cd-meta"><span className={'cd-pill cd-source-'+detail.source}>{labels[detail.source]}</span><Status r={detail}/></div><section><h3>Unternehmen</h3><p>{detail.company||'–'}</p><p>{detail.department||'–'}</p><h3>Funktion</h3>{detail.editable&&!detail.inactive_at?<ContactPosition source={detail.source==='outlook'?'outlook':'easytec'} contact={detail} onSaved={result=>U(old=>({...old,[detail.key]:result}))}/>:detail.position||'–'}</section><section><h3>Telefon und E-Mail</h3><Channels r={detail}/></section><section><h3>Zuordnungen</h3><div className="cd-links"><Links r={detail}/></div>{detail.possibleDuplicate&&<p className="cd-warning">Mögliche Dublette</p>}</section>{detail.inactive_at&&<section><InactiveLabel at={detail.inactive_at} source={detail.source}/>{['outlook','easytec'].includes(detail.source)&&detail.id&&<InactiveActions source={detail.source} id={detail.id} onChanged={()=>{X(old=>[...old,detail.key]);Select(null)}}/>}</section>}</div>}</dialog>,document.body)}</div>;
 }

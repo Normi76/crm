@@ -1,9 +1,12 @@
 import { Router } from "express";
 import pool from "../database/pool.js";
 
+import {readDirectory} from "../services/contactDirectory.js";
+import lifecycleRouter from "./contactLifecycle.js";
 import { withPhone } from "./phoneNumbers.js";
 import { requireRole } from "../middleware/auth.js";
 const router = Router();
+router.use("/lifecycle",lifecycleRouter);
 router.patch('/:id/position', requireRole('admin','sales','gf','service'), async (req,res)=>{
  const {position,expected}=req.body||{};
  if(!/^[1-9]\d{0,17}$/.test(req.params.id)||!(position===null||typeof position==='string'&&position.length<=255)||!(expected===null||typeof expected==='string'&&expected.length<=255))return res.status(400).json({error:'Ungültige Funktion'});
@@ -12,6 +15,9 @@ router.patch('/:id/position', requireRole('admin','sales','gf','service'), async
  res.json(r.rows[0]);
 });
 
+router.get("/directory", async (req,res,next)=>{
+ try {res.set('Cache-Control','no-store');res.json(await readDirectory(pool,req.user.role));}catch(e){next(e);}
+});
 router.get("/", async (req, res) => {
   const result = await pool.query(`
     SELECT

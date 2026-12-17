@@ -1,6 +1,7 @@
 import {Router} from 'express';
 import pool from '../database/pool.js';
 import {openEasyTec} from '../database/easytec.js';
+import {readOfferDetail,OfferDetailError} from '../services/offerDetail.js';
 import {offerSource} from '../services/offerCalculation.js';
 import {requireRole} from '../middleware/auth.js';
 const router=Router();
@@ -39,5 +40,12 @@ router.put('/bulk',wrap(async(req,res)=>{
  await db.query('COMMIT');res.json({updated:items.length});}catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}
 }));
 router.put('/item',wrap(async(req,res)=>{const {number,status,notes,due,owner,revision}=req.body;if(typeof number!=='string'||!number||number.length>20||!statuses.includes(status)||typeof notes!=='string'||notes.length>10000||!/^\d{4}-\d{2}-\d{2}$/.test(due)||!/^\d+$/.test(String(revision))||(owner&&!/^\d+$/.test(String(owner))))return res.status(400).json({error:'Ungültige Eingabe'});const db=await pool.connect();try{await db.query('BEGIN');if(owner){const u=await db.query("SELECT id FROM users WHERE id=$1 AND active AND role IN ('admin','sales','gf')",[owner]);if(!u.rowCount){await db.query('ROLLBACK');return res.status(400).json({error:'Benutzer nicht aktiv'});}}await db.query('INSERT INTO offer_followups(offer_number) VALUES($1) ON CONFLICT DO NOTHING',[number]);const r=await db.query('UPDATE offer_followups SET status=$2,notes=$3,due=$4,owner=$5,revision=revision+1 WHERE offer_number=$1 AND revision=$6 RETURNING revision',[number,status,notes,due,owner||null,revision]);if(!r.rowCount){await db.query('ROLLBACK');return res.status(409).json({error:'Angebot wurde zwischenzeitlich geändert. Neu laden.'});}await db.query('INSERT INTO offer_followup_history(offer_number,actor,data) VALUES($1,$2,$3)',[number,req.user.id,JSON.stringify({status,notes,due,owner})]);await db.query('COMMIT');res.json(r.rows[0]);}catch(e){await db.query('ROLLBACK');throw e}finally{db.release()}}));
+router.get('/detail',wrap(async(req,res)=>{
+ res.set('Cache-Control','no-store');
+ const controller=new AbortController();const onClose=()=>{if(!res.writableEnded)controller.abort()};res.on('close',onClose);
+ let db;try{db=await openEasyTec();const detail=await readOfferDetail({db,pg:pool,number:req.query.number,customerNumber:req.query.customer,role:req.user.role,signal:controller.signal});if(!controller.signal.aborted)res.json(detail);}
+ catch(e){if(controller.signal.aborted)return;if(e instanceof OfferDetailError)return res.status(e.status).json({error:e.message});console.error('EasyTec Angebotsdetail:',e.code||e.name);return res.status(502).json({error:'Angebotsdetails aus EasyTec nicht verfügbar.'});}
+ finally{res.off('close',onClose);if(db)await db.close().catch(()=>{});}
+}));
 router.get('/history',wrap(async(req,res)=>{const r=await pool.query('SELECT h.created_at,h.data,u.display_name FROM offer_followup_history h LEFT JOIN users u ON u.id=h.actor WHERE offer_number=$1 ORDER BY h.id DESC LIMIT 100',[String(req.query.number||'')]);res.json(r.rows)}));
 export default router;

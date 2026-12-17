@@ -33,6 +33,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  contactLifecycle:(path="",method="GET",data)=>request("/contacts/lifecycle"+path,{method,cache:"no-store",...(method==="GET"?{signal:AbortSignal.timeout(20000)}:{}),...(data===undefined?{}:{body:JSON.stringify(data)})}),
   prospects:async(path="",method="GET",data)=>{
     const signal=method==="GET"?AbortSignal.timeout(20000):undefined;
     try{return await request("/prospects"+path,{method,cache:"no-store",...(signal?{signal}:{}),...(data===undefined?{}:{body:JSON.stringify(data)})});}
@@ -43,6 +44,7 @@ export const api = {
   getLoginHistory:()=>request("/login-history",{cache:"no-store"}),
   getPresence:()=>request("/presence",{cache:"no-store"}),
   presence:()=>request("/presence",{method:"POST",cache:"no-store"}),
+  getOfferDetail:(number,customer,signal)=>request('/offer-followups/detail?'+new URLSearchParams({number,...(customer?{customer}:{})}),{signal,cache:'no-store'}),
   offerFollowups:(path="",method="GET",data)=>request("/offer-followups"+path,{method,cache:"no-store",...(data===undefined?{}:{body:JSON.stringify(data)})}),
   getCompanyBrand:()=>request("/company-brand",{cache:"no-store"}),
   saveCompanyBrand:data=>request("/company-brand",{method:"PUT",body:JSON.stringify(data)}),
@@ -123,6 +125,7 @@ export const api = {
     request(`/customers/${id}`, { signal }),
 
   saveContactPosition: (id,data) => request(`/contacts/${id}/position`,{method:"PATCH",body:JSON.stringify(data)}),
+  getContactDirectory: (signal) => request("/contacts/directory", { signal }),
   getContacts: (signal) =>
     request("/contacts", { signal }),
 

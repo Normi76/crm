@@ -1,3 +1,4 @@
+import {invoiceType, invoiceAmount} from '../services/invoiceRevenue.js';
 import {offerSource} from '../services/offerCalculation.js';
 import { Router } from 'express';
 import pool from '../database/pool.js';
@@ -19,9 +20,9 @@ async function readERP(){
  try {
  const request=c.request().input('start',sql.VarChar(10),start).input('prior',sql.VarChar(10),prior).input('today',sql.VarChar(10),today).input('priorToday',sql.VarChar(10),priorToday);
  const offerTable=await offerSource(request,scope); const r=await request.query(`
- SELECT YEAR(belegdatum) AS year, MONTH(belegdatum) AS month, SUM(endwert_netto) AS amount FROM dbo.ETOffenePosten WHERE ${scope} AND belegdatum>=CONVERT(date,@prior) AND belegdatum<DATEADD(day,1,CONVERT(date,@today)) GROUP BY YEAR(belegdatum),MONTH(belegdatum);
- SELECT SUM(CASE WHEN belegdatum>=CONVERT(date,@start) THEN endwert_netto ELSE 0 END) AS currentAmount, SUM(CASE WHEN belegdatum<DATEADD(day,1,CONVERT(date,@priorToday)) THEN endwert_netto ELSE 0 END) AS priorAmount FROM dbo.ETOffenePosten WHERE ${scope} AND belegdatum>=CONVERT(date,@prior) AND belegdatum<DATEADD(day,1,CONVERT(date,@today));
- SELECT TOP (10) kundennr AS number,SUM(endwert_netto) AS amount FROM dbo.ETOffenePosten WHERE ${scope} AND belegdatum>=CONVERT(date,@start) AND belegdatum<DATEADD(day,1,CONVERT(date,@today)) AND NULLIF(LTRIM(RTRIM(kundennr)),'') IS NOT NULL GROUP BY kundennr ORDER BY SUM(endwert_netto) DESC,kundennr;
+ SELECT YEAR(belegdatum) AS year, MONTH(belegdatum) AS month, SUM(${invoiceAmount}) AS amount FROM dbo.ETOffenePosten WHERE ${scope} AND ${invoiceType} AND belegdatum>=CONVERT(date,@prior) AND belegdatum<DATEADD(day,1,CONVERT(date,@today)) GROUP BY YEAR(belegdatum),MONTH(belegdatum);
+ SELECT SUM(CASE WHEN belegdatum>=CONVERT(date,@start) THEN ${invoiceAmount} ELSE 0 END) AS currentAmount, SUM(CASE WHEN belegdatum<DATEADD(day,1,CONVERT(date,@priorToday)) THEN ${invoiceAmount} ELSE 0 END) AS priorAmount FROM dbo.ETOffenePosten WHERE ${scope} AND ${invoiceType} AND belegdatum>=CONVERT(date,@prior) AND belegdatum<DATEADD(day,1,CONVERT(date,@today));
+ SELECT TOP (10) kundennr AS number,SUM(${invoiceAmount}) AS amount FROM dbo.ETOffenePosten WHERE ${scope} AND ${invoiceType} AND belegdatum>=CONVERT(date,@start) AND belegdatum<DATEADD(day,1,CONVERT(date,@today)) AND NULLIF(LTRIM(RTRIM(kundennr)),'') IS NOT NULL GROUP BY kundennr ORDER BY SUM(${invoiceAmount}) DESC,kundennr;
  SELECT SUM(wert) AS amount,COUNT(*) AS count FROM ${offerTable} WHERE relevant=1 AND erfdatum>=CONVERT(date,@start) AND erfdatum<DATEADD(day,1,CONVERT(date,@today));
  SELECT SUM(wert) AS amount,COUNT(*) AS count FROM dbo.ETAufProjekt WHERE ${scope} AND erfdatum>=CONVERT(date,@start) AND erfdatum<DATEADD(day,1,CONVERT(date,@today)) AND StornoDatum IS NULL;
  `);

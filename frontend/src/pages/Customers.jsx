@@ -1,8 +1,8 @@
 import {FavoriteStar,FavoriteFilter,useWorkplace} from "../components/Workplace";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import {
   Search,
@@ -13,10 +13,24 @@ import {
 import { api } from "../services/api";
 import useApi from "../hooks/useApi";
 
+// Keep a bounded, per-user history of list entries for browser Back.
+const listHistory = new Map();
+function remember(key, value) {
+  listHistory.delete(key);
+  listHistory.set(key, value);
+  if (listHistory.size > 40) listHistory.delete(listHistory.keys().next().value);
+}
+
 export default function Customers() {
-  const w=useWorkplace(); const [onlyFav,setOnlyFav]=useState(false);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const {user}=useAuth();
+  const location=useLocation();
+  const historyKey=JSON.stringify([String(user.id),location.key]);
+  const initial=useRef(listHistory.get(historyKey) || (location.state?.customerList?.userId===String(user.id)?location.state.customerList:null));
+  const w=useWorkplace(); const [onlyFav,setOnlyFav]=useState(initial.current?.onlyFav===true);
+  const [search, setSearch] = useState(initial.current?.search || "");
+  const [page, setPage] = useState(initial.current?.page || 1);
+  const restored=useRef(false);
+  const tableRef=useRef(null);
 
   const {
     data,
@@ -24,7 +38,6 @@ export default function Customers() {
     error
   } = useApi(api.getCustomers);
 
-  const {user}=useAuth();
   const commercial=["admin","sales","gf"].includes(user.role);
   const [metrics,setMetrics]=useState(null);
   const [metricsError,setMetricsError]=useState("");
@@ -44,8 +57,8 @@ export default function Customers() {
     return <><td style={{color}}>{label}</td><td>{r.lastOrder?new Date(r.lastOrder).toLocaleDateString("de-DE",{timeZone:"UTC"}):"–"}</td><td>{trend===null?"–":trend.toLocaleString("de-DE",{maximumFractionDigits:1})+" %"}</td></>;
   }
   const customers = data || [];
-  const [teamFilter,setTeamFilter]=useState("all");
-  const [statusFilter,setStatusFilter]=useState("all");
+  const [teamFilter,setTeamFilter]=useState(initial.current?.teamFilter || "all");
+  const [statusFilter,setStatusFilter]=useState(initial.current?.statusFilter || "all");
   const [staff,setStaff]=useState([]);
   useEffect(()=>{api.getTeamUsers().then(setStaff).catch(()=>{})},[]);
 
@@ -70,6 +83,25 @@ export default function Customers() {
   const pageCount = Math.max(1, Math.ceil(filteredCustomers.length / 50));
   const currentPage = Math.min(page, pageCount);
   const visible = filteredCustomers.slice((currentPage - 1) * 50, currentPage * 50);
+
+  function listState(customerId) {
+    const row=Array.from(tableRef.current?.querySelectorAll('tr[data-customer-id]') || []).find(r=>r.dataset.customerId===String(customerId));
+    return {userId:String(user.id),onlyFav,search,page:currentPage,teamFilter,statusFilter,scrollY:window.scrollY,customerId:String(customerId),rowTop:row?.getBoundingClientRect().top};
+  }
+  function recordClick(event,customerId) {
+    if(event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    remember(historyKey,listState(customerId));
+  }
+  // Wait for real list data and favorites before restoring; never restore to a loading skeleton.
+  useLayoutEffect(()=>{
+    if(restored.current || loading || (onlyFav&&!w.data&&!w.error)) return;
+    restored.current=true;
+    const saved=initial.current;
+    if(!saved) return;
+    const row=Array.from(tableRef.current?.querySelectorAll('tr[data-customer-id]') || []).find(r=>r.dataset.customerId===saved.customerId);
+    const top=row&&Number.isFinite(saved.rowTop)?window.scrollY+row.getBoundingClientRect().top-saved.rowTop:saved.scrollY;
+    window.scrollTo({top:Math.max(0,Number(top)||0),behavior:'instant'});
+  },[loading,onlyFav,w.data,w.error]);
 
   return (
     <>
@@ -111,7 +143,7 @@ export default function Customers() {
         )}
 
         <div className="table-wrapper mobile-cards mobile-customers">
-          <table>
+          <table ref={tableRef}>
             <thead>
               <tr>
                 <th>Kundennummer</th>
@@ -126,13 +158,15 @@ export default function Customers() {
 
             <tbody>
               {visible.map((customer) => (
-                <tr key={customer.id}>
+                <tr key={customer.id} data-customer-id={String(customer.id)}>
                   <td><FavoriteStar id={customer.id}/>{customer.number}</td>
 
                   <td>
                     <Link
                       className="customer-name"
                       to={`/customers/${customer.id}`}
+                      state={{customerListOrigin:{userId:String(user.id),key:location.key}}}
+                      onClick={event=>recordClick(event,customer.id)}
                     >
                       <Building2 size={19} />
                       {customer.name}
@@ -161,6 +195,8 @@ export default function Customers() {
                       className="icon-button"
                       aria-label="Kundenakte öffnen"
                       to={`/customers/${customer.id}`}
+                      state={{customerListOrigin:{userId:String(user.id),key:location.key}}}
+                      onClick={event=>recordClick(event,customer.id)}
                     >
                       <ArrowRight size={19} />
                     </Link>

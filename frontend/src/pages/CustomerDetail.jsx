@@ -15,7 +15,7 @@ import Tasks from "./Tasks";
 import CustomerService from "./CustomerService";
 import CustomerBusiness from "./CustomerBusiness";
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
 
 import {
   ArrowLeft,
@@ -39,6 +39,14 @@ export default function CustomerDetail() {
 function CustomerRecord({ id }) {
   const { user } = useAuth();
   const {modules}=useModules();
+  const location=useLocation();
+  const navigate=useNavigate();
+  function backToCustomers(event) {
+    const origin=location.state?.customerListOrigin;
+    if(origin?.userId!==String(user.id) || !origin.key || event.button!==0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(-1);
+  }
   const [businessTab, setBusinessTab] = useState("master");
   const canWrite = ["admin", "sales", "gf", "service"].includes(user.role);
   const [customer, setCustomer] = useState(null);
@@ -151,7 +159,7 @@ function CustomerRecord({ id }) {
           {loadError || "Kunde nicht gefunden"}
         </p>
 
-        <Link to="/customers">
+        <Link to="/customers" onClick={backToCustomers}>
           Zur Kundenübersicht
         </Link>
       </section>
@@ -163,6 +171,7 @@ function CustomerRecord({ id }) {
     <>
       <Link
         to="/customers"
+        onClick={backToCustomers}
         className="back-link"
       >
         <ArrowLeft size={18} />
@@ -239,7 +248,7 @@ function CustomerRecord({ id }) {
           </div>
         </section>
 
-        <UnifiedContacts id={id} contacts={customer.contacts} enabled={modules.outlook_contacts===true} source={customer.source} onSaved={(contact,result)=>setCustomer(prev=>({...prev,contacts:prev.contacts.map(c=>String(c.id)===String(contact.id)?{...c,...result}:c)}))}/>
+        <UnifiedContacts id={id} contacts={customer.contacts} enabled={modules.outlook_contacts===true} source={customer.source} onRemoved={contact=>setCustomer(prev=>({...prev,contacts:prev.contacts.filter(c=>String(c.id)!==String(contact.id))}))} onSaved={(contact,result)=>setCustomer(prev=>({...prev,contacts:prev.contacts.map(c=>String(c.id)===String(contact.id)?{...c,...result}:c)}))}/>
       </div>}
       {customer.source === "easytec" && ["admin", "sales", "gf"].includes(user.role) && ["offers","orders","invoices","history"].includes(businessTab) && <CustomerBusiness key={businessTab} id={id} kind={businessTab}/>}
       {(businessTab === "master" || businessTab === "notes") && <section className="card notes-card">

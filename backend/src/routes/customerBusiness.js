@@ -1,3 +1,4 @@
+import {invoiceType, invoiceAmount} from '../services/invoiceRevenue.js';
 import {offerSource} from '../services/offerCalculation.js';
 import sql from 'mssql';
 import pool from '../database/pool.js';
@@ -5,7 +6,7 @@ import { openEasyTec } from '../database/easytec.js';
 import { requireRole } from '../middleware/auth.js';
 import validateId from '../middleware/validateId.js';
 const definitions = {
- offers: {table:'ETAngProjekt', customer:'adrenr', date:'erfdatum', number:'projektnummer', search:'projekt', fields:'projektnummer AS number, projekt AS project, erfdatum AS date, wert AS amount, VerantwortlichId AS owner, statusid AS status, CONVERT(varchar(10),aufstatusdatum,23) AS commissionedDate, DATEDIFF(day,erfdatum,GETDATE()) AS ageDays, relevant AS versionRelevant, familyCount AS versionCount, commissionedCount AS commissionedCount, category AS offerCategory, baseNumber AS baseNumber, ruleKey AS ruleKey, revision AS offerRevision', order:'projektnummer'},
+ offers: {table:'ETAngProjekt', customer:'adrenr', date:'erfdatum', number:'projektnummer', search:'projekt', fields:'projektnummer AS number, LTRIM(RTRIM(adrenr)) AS customer_number, projekt AS project, erfdatum AS date, wert AS amount, VerantwortlichId AS owner, statusid AS status, CONVERT(varchar(10),aufstatusdatum,23) AS commissionedDate, DATEDIFF(day,erfdatum,GETDATE()) AS ageDays, relevant AS versionRelevant, familyCount AS versionCount, commissionedCount AS commissionedCount, category AS offerCategory, baseNumber AS baseNumber, ruleKey AS ruleKey, revision AS offerRevision', order:'projektnummer'},
  orders: {table:'ETAufProjekt', customer:'adrenr', date:'erfdatum', number:'projektnummer', search:'projekt', fields:'projektnummer AS number, projekt AS project, erfdatum AS date, wert AS amount, VerantwortlichId AS owner, AufErledigt AS completed, StornoDatum AS cancelled', order:'projektnummer'},
  invoices: {table:'ETOffenePosten', customer:'kundennr', date:'belegdatum', number:'rechnung', search:'auftrag', fields:'rechnung AS number, auftrag AS project, belegdatum AS date, wert_netto AS original, endwert_netto AS amount, endwert_brutto AS gross, rechnungstyp AS type, rechnungsart AS kind, rg_status AS status, offener_posten AS openFlag', order:'rechnung, auftrag'}
 };
@@ -25,13 +26,14 @@ export function registerCustomerBusiness(router) {
    const request=connection.request().input('customer',sql.VarChar(50),customer.rows[0].customer_number).input('cid',sql.VarChar(10),'3').input('conid',sql.VarChar(10),'~').input('cgid',sql.VarChar(10),'~');
    const scope='CONID=@conid AND CID=@cid AND CGID=@cgid';
    if(kind==='history') {
-    const result=await request.query(`SELECT YEAR(belegdatum) AS year, COUNT(*) AS count, SUM(endwert_netto) AS amount FROM dbo.ETOffenePosten WHERE kundennr=@customer AND ${scope} GROUP BY YEAR(belegdatum) ORDER BY YEAR(belegdatum)`);
+    const result=await request.query(`SELECT YEAR(belegdatum) AS year, COUNT(*) AS count, SUM(${invoiceAmount}) AS amount FROM dbo.ETOffenePosten WHERE kundennr=@customer AND ${scope} AND ${invoiceType} GROUP BY YEAR(belegdatum) ORDER BY YEAR(belegdatum)`);
     return res.json({rows:result.recordset});
    }
    const d=definitions[kind];
    request.input('year',sql.Int,year).input('search',sql.NVarChar(210),'%'+search.replace(/[~%_\[]/g,c=>'~'+c)+'%').input('offset',sql.Int,(page-1)*50);
    let where=`${d.customer}=@customer AND ${scope} AND (@year=0 OR YEAR(${d.date})=@year) AND (${d.number} LIKE @search ESCAPE '~' OR ${d.search} LIKE @search ESCAPE '~')`;
    let source=`dbo.${d.table}`;
+   if(kind==='invoices') where+=' AND '+invoiceType;
    if(kind==='offers') {
     source=await offerSource(request,`adrenr=@customer AND ${scope}`);
     const base=String(req.query.base??''); if(base&&!/^\d{9}$/.test(base))return res.status(400).json({error:'Ungültige Stammnummer'}); request.input('base',sql.VarChar(9),base); where+=" AND (@base='' OR baseNumber=@base)";
